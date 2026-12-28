@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+	<fields name="filter">
+		<field
+			name="search"
+			type="text"
+			inputmode="search"
+			label="COM_CSC_FILTER_SEARCH_LABEL"
+			description="COM_CSC_FILTER_SEARCH_DESC"
+			hint="JSEARCH_FILTER"
+		/>
+
+		<field
+			name="state"
+			type="status"
+			label="JOPTION_SELECT_PUBLISHED"
+			description="JOPTION_SELECT_PUBLISHED_DESC"
+			onchange="this.form.submit();"
+			filter="-2,0,1,*"
+			>
+			<option value="">JOPTION_SELECT_PUBLISHED</option>
+		</field>
+
+		<field
+			name="country_id"
+			type="sql"
+			label="COM_CSC_FORM_LBL_STATE_COUNTRY_ID"
+			query="SELECT '' AS `id`, 'COM_CSC_STATES_COUNTRY_ID_FILTER' AS `val` UNION SELECT `id` AS `id`, `name` AS val FROM `#__csc_countries` WHERE state != -2"
+			key_field="id"
+			value_field="val"
+			onchange="this.form.submit()"
+			translate="true"
+		/>
+
+		<field
+			name="state_id"
+			type="sql"
+			label="COM_CSC_FORM_LBL_CITY_STATE_ID"
+			query="SELECT '' AS `id`, 'COM_CSC_CITIES_STATE_ID_FILTER' AS `val` UNION SELECT `id` AS `id`, `name` AS val FROM `#__csc_states` WHERE state != -2"
+			key_field="id"
+			value_field="val"
+			onchange="this.form.submit()"
+			translate="true"
+		/>
+	</fields>
+
+	<fields name="list">
+		<field
+			name="fullordering"
+			type="list"
+			label="COM_CSC_LIST_FULL_ORDERING"
+			description="COM_CSC_LIST_FULL_ORDERING_DESC"
+			default="a.name ASC"
+			onchange="this.form.submit();"
+			validate="options"
+			>
+			<option value="">JGLOBAL_SORT_BY</option>
+			<option value="a.state ASC">JSTATUS_ASC</option>
+			<option value="a.state DESC">JSTATUS_DESC</option>
+			<option value="a.name ASC">COM_CSC_NAME_ASC</option>
+			<option value="a.name DESC">COM_CSC_NAME_DESC</option>
+			<option value="a.native ASC">COM_CSC_NATIVE_ASC</option>
+			<option value="a.native DESC">COM_CSC_NATIVE_DESC</option>
+			<option value="c.name ASC">COM_CSC_COUNTRY_ID_ASC</option>
+			<option value="c.name DESC">COM_CSC_COUNTRY_ID_DESC</option>
+			<option value="s.name ASC">COM_CSC_STATE_ID_ASC</option>
+			<option value="s.name DESC">COM_CSC_STATE_ID_DESC</option>
+			<option value="a.id ASC">COM_CSC_ID_ASC</option>
+			<option value="a.id DESC">COM_CSC_ID_DESC</option>
+		</field>
+
+		<field
+			name="limit"
+			type="limitbox"
+			label="COM_CSC_LIST_LIMIT"
+			description="COM_CSC_LIST_LIMIT_DESC"
+			default="25"
+			class="input-mini"
+			onchange="this.form.submit();"
+		/>
+	</fields>
+</form>
