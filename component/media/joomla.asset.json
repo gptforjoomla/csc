@@ -1,0 +1,14 @@
+{
+  "$schema": "https://developer.joomla.org/schemas/json-schema/web_assets.json",
+  "name": "com_csc",
+  "version": "6.0.0",
+  "assets": [
+    {
+      "name": "com_csc.location",
+      "type": "script",
+      "uri": "com_csc/location.js",
+      "attributes": {"type": "module"},
+      "dependencies": ["core"]
+    }
+  ]
+}

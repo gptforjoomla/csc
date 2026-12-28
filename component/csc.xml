@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="component" method="upgrade">
+    <name>COM_CSC</name>
+    <author>GPT for Joomla</author>
+    <creationDate>2026-12-28</creationDate>
+    <copyright>Copyright miniJOOMLA</copyright>
+    <license>GNU General Public License version 2 or later</license>
+    <version>6.0.0</version>
+    <description>COM_CSC_XML_DESCRIPTION</description>
+    <namespace path="src">Gptforjoomla\Component\Csc</namespace>
+    <scriptfile>install.php</scriptfile>
+    <install>
+        <sql><file driver="mysql" charset="utf8">sql/install.mysql.utf8.sql</file></sql>
+    </install>
+    <update>
+        <schemas><schemapath type="mysql">sql/updates/mysql</schemapath></schemas>
+    </update>
+    <files folder="site"><folder>src</folder></files>
+    <media folder="media" destination="com_csc">
+        <filename>joomla.asset.json</filename>
+        <folder>js</folder>
+    </media>
+    <administration>
+        <menu view="locations">COM_CSC</menu>
+        <files folder="admin">
+            <filename>access.xml</filename>
+            <filename>config.xml</filename>
+            <folder>language</folder>
+            <folder>services</folder>
+            <folder>sql</folder>
+            <folder>src</folder>
+            <folder>tmpl</folder>
+        </files>
+    </administration>
+</extension>

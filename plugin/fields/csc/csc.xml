@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="fields" method="upgrade">
+    <name>PLG_FIELDS_CSC</name>
+    <author>GPT for Joomla</author>
+    <creationDate>2026-12-28</creationDate>
+    <license>GNU General Public License version 2 or later</license>
+    <version>6.0.0</version>
+    <description>PLG_FIELDS_CSC_XML_DESCRIPTION</description>
+    <namespace path="src">Gptforjoomla\Plugin\Fields\Csc</namespace>
+    <files>
+        <folder plugin="csc">services</folder>
+        <folder>src</folder>
+        <folder>tmpl</folder>
+        <folder>language</folder>
+    </files>
+</extension>
