@@ -1,38 +1,50 @@
 # Countries, States and Cities for Joomla
 
-CSC provides a database-backed catalogue of countries, states and cities for Joomla. The installation package includes the administrator component and a custom field plugin.
+CSC includes the complete Countries States Cities Database catalogue and a native location custom field for Joomla.
 
-## Install or upgrade on Joomla 6
+## Install on Joomla 6
 
-CSC 6.0.0 requires Joomla 6.0 or later, PHP 8.3 or later and a MySQL or MariaDB database supported by Joomla.
+CSC 6.3 requires Joomla 6.0 or later, PHP 8.3 or later and MySQL or MariaDB as supported by Joomla.
 
-1. Install `pkg_csc-6.0.0.zip` through Joomla's extension installer.
-2. Open **Components → Countries, States and Cities** to search and manage the catalogue.
-3. If this is a fresh installation, import the three geographic files. The Joomla 6 package starts with empty tables.
-4. To use the custom field, enable **Fields – Countries, States and Cities** in **System → Manage → Plugins**. Then choose **Country, State and City** when adding a custom field to a supported content type.
+1. Install the package through the Joomla extension installer.
+2. Open **Components → Countries, States and Cities → Import geographic data** to populate a new catalogue.
+3. Enable **Fields – Countries, States and Cities** in **System → Manage → Plugins** to add the location custom field to supported content types.
 
-For an existing CSC 3.0.0 site, back up the CSC tables and upgrade the site to Joomla 6 before installing the new package over the existing component. The component retains the `#__csc_countries`, `#__csc_states` and `#__csc_cities` table names and existing data. The 3.0.0 uninstaller drops these tables. Uninstalling version 6 keeps the catalogue tables.
+## Import the reference data
 
-## Import a data release
+Use the full MySQL `world.sql` or `world.sql.gz` export from an [upstream release](https://github.com/dr5hn/countries-states-cities-database/releases). Prefer the compressed file and allow its size in PHP's upload and post limits. The full import covers regions, subregions, countries, states, counties, county-state memberships, cities and postcodes. Uploaded SQL statements are treated as data. The importer accepts known scalar INSERT records, verifies their source schema and references, and merges the rows in a transaction.
 
-Download the countries, states and cities CSV or CSV.GZ files from the same [Countries States Cities Database release](https://github.com/dr5hn/countries-states-cities-database/releases). When an export release carries only the city asset, get `countries.csv` and `states.csv` from the `csv/` directory in the matching source tag. Upload all three together from the CSC administrator page. Record the upstream tag and retain its attribution notices.
+The JSON and CSV import remains available for refreshing countries, states and cities. Upload files from the same upstream release. Fields omitted from those files keep their existing values. A complete world dump supplies the related counties and postcode records. Reference rows missing from an incoming release remain available by ID. The full import refreshes the county-state memberships of counties included in the release. Retain the upstream release tag and source notices for attribution.
 
-The importer adds new IDs and updates existing labels and coordinates covered by the CSV schema. It keeps existing records and publication states. It rejects a batch that reuses the same ID for a different parent or remaps a country code to another ID. Some upstream releases move IDs between administrative areas. For those releases, compare the upstream migration files with the IDs your site uses before attempting an import. PHP's upload size, memory and execution limits apply.
+## Edit local values
 
-## Integrate with a Joomla extension
+The administration menu lists regions, subregions, countries, states, counties, cities, and postcodes in geographic order. County details show state memberships. Postal code search uses a code prefix and supports country, state, and city filters.
+
+The administrator lists and forms display local values where configured. The Local Changes screen shows the reference value, current local value, user, and time for each change. Use the record's edit action to change permitted content fields. Select fields in **Restore reference values** and save to remove their local changes. IDs, relationship columns, and geographic codes are managed by the source.
+
+The reference tables mirror the columns in the MySQL world export. `#__csc_overrides` stores each local value by dataset, record key, and field, with the editing user and timestamp. Joomla publication status is stored as a local override with the field name `state`. The normal value is published. An unpublished geographic parent hides its descendants in site lookups without changing their individual settings. A multi-state county is available when at least one linked state is available. Imports preserve local edits and publication settings.
+
+## Upgrade and integrate
+
+Back up existing CSC tables before installing over an earlier version. The migration keeps the original table names and IDs, restores fields that earlier schemas derived from relations, and moves local publication status into the override table. It copies current record values because older CSC versions did not track which values were manually edited. A subsequent source import refreshes those reference values.
+
+Direct SQL consumers read the source data. Use the component service to see the local display names or the local publication status. The SQL catalogue again includes source fields such as `states.country_code` and `cities.state_code`.
 
 ```php
 use Joomla\CMS\Factory;
 
 $locations = Factory::getApplication()->bootComponent('com_csc')->getLocations();
-$countries = $locations->getCountries();       // Country labels by ISO alpha-2 code.
-$states = $locations->getStates('IR');         // State labels by upstream ID.
-$cities = $locations->getCities(3945);         // City labels by upstream ID.
+$countries = $locations->getCountries();
+$states = $locations->getStates('IR');
+$cities = $locations->getCities(3945);
 $directCities = $locations->getCitiesForCountry('IR');
-$labels = $locations->resolve('IR', 3945, 135129); // Returns null for a mismatched selection.
+$labels = $locations->resolve('IR', 3945, 135129);
+$record = $locations->getRecord('countries', 103);
+$available = $locations->isPublished('countries', 103);
+$membership = $locations->getRecord('county_states', ['county_id' => 123, 'state_id' => 456]);
 ```
 
-In a Joomla form XML file, register the field and its rule on the fieldset.
+For a standalone Joomla form, register the location field and rule on the fieldset.
 
 ```xml
 <fieldset name="location"
@@ -42,18 +54,10 @@ In a Joomla form XML file, register the field and its rule on the fieldset.
 </fieldset>
 ```
 
-The field stores one JSON string containing the country code and numeric identifiers. A missing state or city is represented by zero. Joomla validates the hierarchy on submission. Add `required="true"` to require at least a country. The country, state and city selections are otherwise optional.
+The field stores one JSON value with the country code and upstream numeric IDs. It uses zero for a missing state or city. Add `required="true"` to require a country. The hierarchy is validated on submission.
 
-```json
-{"country":"IR","state":3945,"city":135129}
-```
+## Build and legacy releases
 
-## Build the installer
+Run `php build.php dist` with PHP's ZIP extension enabled. The installation ZIP contains the schema and component files. Import the geographic snapshot separately.
 
-From the project directory, run `php build.php dist` with PHP's ZIP extension enabled.
-
-## Joomla 3 legacy release
-
-[Version 3.0.0](https://github.com/gptforjoomla/csc/releases/tag/v3.0.0) is the original miniJOOMLA release for Joomla 3. Its installable ZIP includes a geographical data snapshot. Its original installer rebuilds the three CSC tables, and its uninstaller drops them. Back up these tables before reinstalling or removing this release on a site with existing CSC data.
-
-CSC is licensed under the GNU GPL version 2 or later. See LICENSE.txt and DATA-NOTICE.md for the software license and dataset attribution.
+[Version 3.0.0](https://github.com/gptforjoomla/csc/releases/tag/v3.0.0) is the original miniJOOMLA release for Joomla 3. See LICENSE.txt and DATA-NOTICE.md for the software license and dataset attribution.

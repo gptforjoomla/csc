@@ -1,109 +1,203 @@
---
--- Table structure for table `#__csc_countries`
---
+CREATE TABLE IF NOT EXISTS `#__csc_regions` (
+  `id` mediumint unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `translations` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `flag` tinyint(1) NOT NULL DEFAULT '1',
+  `wikiDataId` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Rapid API GeoDB Cities',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__csc_subregions` (
+  `id` mediumint unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `translations` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `region_id` mediumint unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `flag` tinyint(1) NOT NULL DEFAULT '1',
+  `wikiDataId` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Rapid API GeoDB Cities',
+  PRIMARY KEY (`id`),
+  KEY `subregion_continent` (`region_id`),
+  FOREIGN KEY (`region_id`) REFERENCES `#__csc_regions` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `#__csc_countries` (
-  `id` mediumint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `state` tinyint(1) NOT NULL DEFAULT '1',
-  `checked_out_time` datetime DEFAULT NULL,
-  `checked_out` int NOT NULL DEFAULT '0',
-  `created_at` datetime DEFAULT NULL,
-  `created_by` int NOT NULL DEFAULT '0',
-  `updated_at` datetime DEFAULT NULL,
-  `updated_by` int NOT NULL DEFAULT '0',
+  `id` mediumint unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `native` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `iso3` varchar(3) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `iso2` varchar(2) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `iso3` char(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `numeric_code` char(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `iso2` char(2) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `phonecode` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `currency` varchar(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `currency_symbol` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `tld` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `region` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `subregion` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `capital` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `currency` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `currency_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `currency_symbol` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `tld` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `native` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `population` bigint unsigned DEFAULT NULL,
+  `gdp` bigint unsigned DEFAULT NULL,
+  `region` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `region_id` mediumint unsigned DEFAULT NULL,
+  `subregion` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `subregion_id` mediumint unsigned DEFAULT NULL,
+  `nationality` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `area_sq_km` double DEFAULT NULL,
+  `postal_code_format` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `postal_code_regex` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `timezones` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `translations` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `latitude` decimal(10,8) DEFAULT NULL,
   `longitude` decimal(11,8) DEFAULT NULL,
   `emoji` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `emojiU` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `flag` tinyint(1) NOT NULL DEFAULT '1',
-  `timezones` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
-  `translations` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `wikiDataId` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Rapid API GeoDB Cities',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `name` (`name`),
-  UNIQUE KEY `iso3` (`iso3`),
-  UNIQUE KEY `iso2` (`iso2`),
-  KEY `state` (`state`),
-  KEY `checked_out` (`checked_out`),
-  KEY `native` (`native`)
+  KEY `country_continent` (`region_id`),
+  KEY `country_subregion` (`subregion_id`),
+  FOREIGN KEY (`region_id`) REFERENCES `#__csc_regions` (`id`),
+  FOREIGN KEY (`subregion_id`) REFERENCES `#__csc_subregions` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- --------------------------------------------------------
-
---
--- Table structure for table `#__csc_states`
---
 
 CREATE TABLE IF NOT EXISTS `#__csc_states` (
-  `id` mediumint UNSIGNED NOT NULL AUTO_INCREMENT,
-  `state` tinyint(1) NOT NULL DEFAULT '1',
-  `checked_out_time` datetime DEFAULT NULL,
-  `checked_out` int NOT NULL DEFAULT '0',
-  `created_at` datetime DEFAULT NULL,
-  `created_by` int NOT NULL DEFAULT '0',
-  `updated_at` datetime DEFAULT NULL,
-  `updated_by` int NOT NULL DEFAULT '0',
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `native` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `country_id` mediumint UNSIGNED NOT NULL,
-  `country_code` char(2) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `id` mediumint unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `country_id` mediumint unsigned NOT NULL,
+  `country_code` char(2) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `fips_code` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `iso2` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `iso3166_2` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `type` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `type_local` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `level` int DEFAULT NULL,
+  `parent_id` int unsigned DEFAULT NULL,
+  `native` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `latitude` decimal(10,8) DEFAULT NULL,
   `longitude` decimal(11,8) DEFAULT NULL,
+  `timezone` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'IANA timezone identifier (e.g., America/New_York)',
+  `translations` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `flag` tinyint(1) NOT NULL DEFAULT '1',
   `wikiDataId` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Rapid API GeoDB Cities',
+  `population` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `population_year` smallint unsigned DEFAULT NULL COMMENT 'Reference year of population (census or official estimate)',
   PRIMARY KEY (`id`),
-  KEY `country_id_name` (`country_id`,`name`) USING BTREE,
-  KEY `country_id` (`country_id`),
-  KEY `csc_country_state` (`country_code`,`state`),
-  KEY `state` (`state`),
-  KEY `checked_out` (`checked_out`),
-  KEY `native` (`native`),
-  KEY `name` (`name`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  KEY `country_region` (`country_id`),
+  FOREIGN KEY (`country_id`) REFERENCES `#__csc_countries` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=COMPACT;
 
--- --------------------------------------------------------
-
---
--- Table structure for table `#__csc_cities`
---
-
-CREATE TABLE IF NOT EXISTS `#__csc_cities` (
-  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,
-  `state` tinyint(1) NOT NULL DEFAULT '1',
-  `checked_out_time` datetime DEFAULT NULL,
-  `checked_out` int NOT NULL DEFAULT '0',
-  `created_at` datetime DEFAULT NULL,
-  `created_by` int NOT NULL DEFAULT '0',
-  `updated_at` datetime DEFAULT NULL,
-  `updated_by` int NOT NULL DEFAULT 0,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `native` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `country_id` mediumint UNSIGNED NOT NULL,
+CREATE TABLE IF NOT EXISTS `#__csc_counties` (
+  `id` mediumint unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `state_id` mediumint unsigned DEFAULT NULL COMMENT 'NULL only for a county of several regions, listed in county_states (v5)',
+  `state_code` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `country_id` mediumint unsigned NOT NULL,
   `country_code` char(2) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `state_id` mediumint UNSIGNED NOT NULL,
-  `state_code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `type` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `type_local` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `level` int DEFAULT NULL,
+  `parent_id` mediumint unsigned DEFAULT NULL,
   `latitude` decimal(10,8) NOT NULL,
   `longitude` decimal(11,8) NOT NULL,
+  `native` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `population` bigint unsigned DEFAULT NULL,
+  `timezone` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'IANA timezone identifier (e.g., America/New_York)',
+  `translations` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NOT NULL DEFAULT '2014-01-01 12:01:01',
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `flag` tinyint(1) NOT NULL DEFAULT '1',
+  `wikiDataId` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Rapid API GeoDB Cities',
+  `population_year` smallint unsigned DEFAULT NULL COMMENT 'Reference year of population (census or official estimate)',
+  PRIMARY KEY (`id`),
+  KEY `idx_counties_parent` (`parent_id`),
+  KEY `idx_counties_state` (`state_id`),
+  KEY `idx_counties_country` (`country_id`),
+  FOREIGN KEY (`country_id`) REFERENCES `#__csc_countries` (`id`),
+  FOREIGN KEY (`parent_id`) REFERENCES `#__csc_counties` (`id`) ON DELETE SET NULL,
+  FOREIGN KEY (`state_id`) REFERENCES `#__csc_states` (`id`),
+  CHECK ((((`state_id` is null) and (`state_code` is null)) or ((`state_id` is not null) and (`state_code` is not null))))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=COMPACT;
+
+CREATE TABLE IF NOT EXISTS `#__csc_county_states` (
+  `county_id` mediumint unsigned NOT NULL,
+  `state_id` mediumint unsigned NOT NULL,
+  PRIMARY KEY (`county_id`,`state_id`),
+  KEY `idx_county_states_state` (`state_id`),
+  FOREIGN KEY (`county_id`) REFERENCES `#__csc_counties` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`state_id`) REFERENCES `#__csc_states` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Regions of a county of several regions (v5); a county with its own state has no rows';
+
+CREATE TABLE IF NOT EXISTS `#__csc_cities` (
+  `id` mediumint unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `state_id` mediumint unsigned DEFAULT NULL COMMENT 'NULL only for a city of a country with no states (v5)',
+  `county_id` mediumint unsigned DEFAULT NULL,
+  `state_code` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `country_id` mediumint unsigned NOT NULL,
+  `country_code` char(2) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `type` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `type_local` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `level` int DEFAULT NULL,
+  `parent_id` int unsigned DEFAULT NULL,
+  `latitude` decimal(10,8) NOT NULL,
+  `longitude` decimal(11,8) NOT NULL,
+  `native` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `population` bigint unsigned DEFAULT NULL,
+  `population_year` smallint unsigned DEFAULT NULL COMMENT 'Reference year of population (census or official estimate)',
+  `timezone` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'IANA timezone identifier (e.g., America/New_York)',
+  `translations` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NOT NULL DEFAULT '2014-01-01 12:01:01',
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `flag` tinyint(1) NOT NULL DEFAULT '1',
   `wikiDataId` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Rapid API GeoDB Cities',
   PRIMARY KEY (`id`),
-  KEY `state_id_name` (`state_id`,`name`) USING BTREE,
-  KEY `country_id` (`country_id`),
-  KEY `csc_country_state` (`country_code`,`state`),
-  KEY `csc_state_state` (`state_id`,`state`),
-  KEY `native` (`native`),
-  KEY `name` (`name`)
+  KEY `idx_cities_county` (`county_id`),
+  KEY `cities_test_ibfk_1` (`state_id`),
+  KEY `cities_test_ibfk_2` (`country_id`),
+  FOREIGN KEY (`county_id`) REFERENCES `#__csc_counties` (`id`) ON DELETE SET NULL,
+  FOREIGN KEY (`state_id`) REFERENCES `#__csc_states` (`id`),
+  FOREIGN KEY (`country_id`) REFERENCES `#__csc_countries` (`id`),
+  CHECK ((((`state_id` is null) and (`state_code` is null)) or ((`state_id` is not null) and (`state_code` is not null))))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=COMPACT;
+
+CREATE TABLE IF NOT EXISTS `#__csc_postcodes` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `code` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'The postal code value (alphanumeric, country-specific format)',
+  `country_id` mediumint unsigned NOT NULL,
+  `country_code` char(2) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `state_id` mediumint unsigned DEFAULT NULL,
+  `state_code` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `city_id` mediumint unsigned DEFAULT NULL,
+  `locality_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Human-readable place name associated with the postcode',
+  `type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Granularity: full | outward | sector | district | area',
+  `latitude` decimal(10,8) DEFAULT NULL,
+  `longitude` decimal(11,8) DEFAULT NULL,
+  `source` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Originating data source for license/attribution tracking (e.g. openplz, wikidata, census)',
+  `wikiDataId` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Wikidata Q-ID for cross-referencing',
+  `created_at` timestamp NOT NULL DEFAULT '2014-01-01 12:01:01',
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `flag` tinyint(1) NOT NULL DEFAULT '1',
+  PRIMARY KEY (`id`),
+  KEY `idx_postcodes_code` (`code`),
+  KEY `idx_postcodes_country_code` (`country_id`,`code`),
+  KEY `idx_postcodes_state` (`state_id`),
+  KEY `idx_postcodes_city` (`city_id`),
+  FOREIGN KEY (`city_id`) REFERENCES `#__csc_cities` (`id`) ON DELETE SET NULL,
+  FOREIGN KEY (`country_id`) REFERENCES `#__csc_countries` (`id`),
+  FOREIGN KEY (`state_id`) REFERENCES `#__csc_states` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=COMPACT COMMENT='Postal codes (issue #1039) - Tier 4: one row per postcode';
+
+CREATE TABLE IF NOT EXISTS `#__csc_overrides` (
+  `dataset` VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `record_key` VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `field` VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `value` LONGTEXT DEFAULT NULL,
+  `modified_by` INT UNSIGNED NOT NULL,
+  `modified_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`dataset`, `record_key`, `field`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

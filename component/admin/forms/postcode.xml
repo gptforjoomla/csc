@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+    <fieldset name="identity" label="COM_CSC_FIELDSET_IDENTITY">
+        <field name="id" type="text" label="JGRID_HEADING_ID" readonly="true" filter="integer" />
+        <field name="code" type="text" label="COM_CSC_CODE" readonly="true" filter="unset" />
+        <field name="locality_name" type="text" label="COM_CSC_LOCALITY_NAME" maxlength="255" />
+        <field name="state" type="list" label="COM_CSC_LOCAL_PUBLICATION" filter="integer" validate="options">
+            <option value="1">JPUBLISHED</option>
+            <option value="0">JUNPUBLISHED</option>
+        </field>
+        <field name="country_id" type="text" label="COM_CSC_COUNTRY_ID" readonly="true" filter="unset" />
+        <field name="country_name" type="text" label="COM_CSC_COUNTRY_NAME" readonly="true" filter="unset" />
+        <field name="country_code" type="text" label="COM_CSC_COUNTRY_CODE" readonly="true" filter="unset" />
+        <field name="state_id" type="text" label="COM_CSC_STATE_ID" readonly="true" filter="unset" />
+        <field name="state_name" type="text" label="COM_CSC_STATE_NAME" readonly="true" filter="unset" />
+        <field name="state_code" type="text" label="COM_CSC_STATE_CODE" readonly="true" filter="unset" />
+        <field name="city_id" type="text" label="COM_CSC_CITY_ID" readonly="true" filter="unset" />
+        <field name="city_name" type="text" label="COM_CSC_CITY_NAME" readonly="true" filter="unset" />
+    </fieldset>
+    <fieldset name="geography" label="COM_CSC_FIELDSET_GEOGRAPHY">
+        <field name="type" type="text" label="COM_CSC_TYPE" maxlength="32" />
+        <field name="latitude" type="number" label="COM_CSC_LATITUDE" filter="raw" validate="number" min="-90" max="90" step="0.00000001" />
+        <field name="longitude" type="number" label="COM_CSC_LONGITUDE" filter="raw" validate="number" min="-180" max="180" step="0.00000001" />
+    </fieldset>
+    <fieldset name="source" label="COM_CSC_FIELDSET_SOURCE">
+        <field name="source" type="text" label="COM_CSC_SOURCE" readonly="true" filter="unset" />
+        <field name="wikiDataId" type="text" label="COM_CSC_WIKIDATA_ID" readonly="true" filter="unset" />
+        <field name="created_at" type="text" label="COM_CSC_CREATED_AT" readonly="true" filter="unset" />
+        <field name="updated_at" type="text" label="COM_CSC_UPDATED_AT" readonly="true" filter="unset" />
+        <field name="flag" type="text" label="COM_CSC_FLAG" readonly="true" filter="unset" />
+    </fieldset>
+</form>

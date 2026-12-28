@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Gptforjoomla\Component\Csc\Administrator\View\Overrides;
+
+use Gptforjoomla\Component\Csc\Administrator\Service\Datasets;
+use Gptforjoomla\Component\Csc\Administrator\Service\Overrides;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\MVC\View\ListView;
+use Joomla\CMS\Toolbar\ToolbarHelper;
+
+\defined('_JEXEC') || die;
+
+final class HtmlView extends ListView
+{
+    protected $supportsBatch = false;
+
+    protected function addToolbar(): void
+    {
+        ToolbarHelper::title(Text::_('COM_CSC_OVERRIDES'), 'history');
+    }
+
+    protected function fieldLabel(string $field): string
+    {
+        $key = match ($field) {
+            'name' => 'JGLOBAL_NAME',
+            'state' => 'COM_CSC_LOCAL_PUBLICATION',
+            'emojiU' => 'COM_CSC_EMOJI_U',
+            default => 'COM_CSC_' . strtoupper($field),
+        };
+
+        $label = Text::_($key);
+        return $label === $key ? $field : $label;
+    }
+
+    protected function canRestore(object $item): bool
+    {
+        return isset(Datasets::ITEM[$item->dataset])
+            && ctype_digit((string) $item->record_key)
+            && (int) $item->record_key > 0
+            && Overrides::supports($item->dataset, $item->field)
+            && $this->getCurrentUser()->authorise($item->field === 'state' ? 'core.edit.state' : 'core.edit', 'com_csc');
+    }
+}

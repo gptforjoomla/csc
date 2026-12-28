@@ -9,45 +9,75 @@ use Joomla\Database\ParameterType;
 
 \defined('_JEXEC') || die;
 
-/**
- * Read the CSC catalogue without assuming which extension owns the calling form.
- */
 final class Locations
 {
     public function __construct(private readonly DatabaseInterface $db)
     {
     }
 
+    /** Read a reference record with its local values applied, including a composite county-state key. */
+    public function getRecord(string $dataset, int|array $id): ?object
+    {
+        return Datasets::detail($this->db, $dataset, $id);
+    }
+
+    /** Check whether the entity and its required geographic parents are available. */
+    public function isPublished(string $dataset, int $id): bool
+    {
+        if ($id < 1 || !isset(Datasets::ITEM[$dataset])) {
+            return false;
+        }
+
+        $db = $this->db;
+        $query = $db->getQuery(true)->select('1')->from($db->quoteName(Datasets::table($dataset), 'a'))
+            ->where('a.id = :id')->bind(':id', $id, ParameterType::INTEGER)
+            ->where(Publication::condition($dataset, 'a'));
+
+        return (bool) $db->setQuery($query)->loadResult();
+    }
+
     /** @return array<string,string> Country labels keyed by ISO 3166-1 alpha-2 code. */
     public function getCountries(): array
     {
-        return $this->options('countries', 'iso2');
+        return $this->db->setQuery($this->optionsQuery('countries', 'iso2'))->loadAssocList('option_id', 'label');
     }
 
     /** @return array<int,string> Published state labels for the given country code. */
     public function getStates(string $countryCode): array
     {
-        return $this->options('states', 'id', 'country_code', strtoupper($countryCode));
+        $countryCode = strtoupper($countryCode);
+        $query = $this->optionsQuery('states', 'id')
+            ->where('a.country_code = :country')
+            ->bind(':country', $countryCode);
+        return $this->db->setQuery($query)->loadAssocList('option_id', 'label');
     }
 
     /** @return array<int,string> Published city labels for the given state ID. */
     public function getCities(int $stateId): array
     {
-        return $stateId > 0 ? $this->options('cities', 'id', 'state_id', $stateId) : [];
+        if ($stateId < 1) {
+            return [];
+        }
+
+        $query = $this->optionsQuery('cities', 'id')
+            ->where('a.state_id = :state')
+            ->bind(':state', $stateId, ParameterType::INTEGER);
+        return $this->db->setQuery($query)->loadAssocList('option_id', 'label');
     }
 
-    /**
-     * Read published cities assigned directly to a country by the dataset.
-     *
-     * @return array<int,string>
-     */
+    /** @return array<int,string> Published cities without a state in the given country. */
     public function getCitiesForCountry(string $countryCode): array
     {
-        return $this->options('cities', 'id', 'country_code', strtoupper($countryCode), 'state_id = 0');
+        $countryCode = strtoupper($countryCode);
+        $query = $this->optionsQuery('cities', 'id')
+            ->where('a.state_id IS NULL')
+            ->where('a.country_code = :country')
+            ->bind(':country', $countryCode);
+        return $this->db->setQuery($query)->loadAssocList('option_id', 'label');
     }
 
     /**
-     * Resolve the submitted or saved identifiers and check their relationships.
+     * Resolve submitted or saved identifiers and check their relationships.
      *
      * @return array{country:string,state:string,city:string}|null
      */
@@ -58,56 +88,56 @@ final class Locations
             return null;
         }
 
-        $db = $this->db;
-        $query = $db->getQuery(true)
-            ->select("COALESCE(NULLIF(country.native, ''), country.name) AS country")
-            ->select($state ? "COALESCE(NULLIF(region.native, ''), region.name) AS state" : "'' AS state")
-            ->select($city ? "COALESCE(NULLIF(city.native, ''), city.name) AS city" : "'' AS city")
-            ->from($db->quoteName('#__csc_countries', 'country'))
-            ->where('country.iso2 = :country')
-            ->bind(':country', $country);
+        $query = $this->db->getQuery(true)->from('#__csc_countries c')
+            ->where('c.iso2 = :country')->bind(':country', $country);
+        $query->select($this->label($query, 'countries', 'c') . ' AS country');
         if ($published) {
-            $query->where('country.state = 1');
-        }
-        if ($state) {
-            $match = 'region.country_code = country.iso2 AND region.id = :region';
-            $query->innerJoin($db->quoteName('#__csc_states', 'region') . ' ON ' . $match)
-                ->bind(':region', $state, ParameterType::INTEGER);
-            if ($published) {
-                $query->where('region.state = 1');
-            }
-        }
-        if ($city) {
-            $parent = $state ? 'region.id' : '0';
-            $match = 'city.country_code = country.iso2 AND city.state_id = ' . $parent . ' AND city.id = :city';
-            $query->innerJoin($db->quoteName('#__csc_cities', 'city') . ' ON ' . $match)
-                ->bind(':city', $city, ParameterType::INTEGER);
-            if ($published) {
-                $query->where('city.state = 1');
-            }
+            $query->where(Publication::condition('countries', 'c'));
         }
 
-        return $db->setQuery($query)->loadAssoc() ?: null;
+        if ($state) {
+            $query->innerJoin('#__csc_states s ON s.country_id = c.id AND s.id = :region')
+                ->bind(':region', $state, ParameterType::INTEGER);
+            $query->select($this->label($query, 'states', 's') . ' AS state');
+            if ($published) {
+                $query->where(Publication::condition('states', 's'));
+            }
+        } else {
+            $query->select("'' AS state");
+        }
+
+        if ($city) {
+            $relation = $state ? 'a.state_id = s.id' : 'a.state_id IS NULL';
+            $query->innerJoin('#__csc_cities a ON a.country_id = c.id AND ' . $relation . ' AND a.id = :city')
+                ->bind(':city', $city, ParameterType::INTEGER);
+            $query->select($this->label($query, 'cities', 'a') . ' AS city');
+            if ($published) {
+                $query->where(Publication::condition('cities', 'a'));
+            }
+        } else {
+            $query->select("'' AS city");
+        }
+
+        return $this->db->setQuery($query)->loadAssoc() ?: null;
     }
 
-    private function options(string $table, string $key, ?string $parent = null, int|string|null $value = null, ?string $condition = null): array
+    private function optionsQuery(string $kind, string $key)
     {
         $db = $this->db;
-        $query = $db->getQuery(true)
-            ->select($db->quoteName($key, 'option_id'))
-            ->select("COALESCE(NULLIF(" . $db->quoteName('native') . ", ''), " . $db->quoteName('name') . ') AS label')
-            ->from($db->quoteName('#__csc_' . $table))
-            ->where($db->quoteName('state') . ' = 1')
+        $query = $db->getQuery(true)->from($db->quoteName(Datasets::table($kind), 'a'));
+        $query->select($db->quoteName('a.' . $key, 'option_id'))
+            ->select($this->label($query, $kind, 'a') . ' AS label')
+            ->where(Publication::condition($kind, 'a'))
             ->order($db->quoteName('label') . ', ' . $db->quoteName('option_id'));
 
-        if ($parent !== null) {
-            $query->where($db->quoteName($parent) . ' = :parent')
-                ->bind(':parent', $value, is_int($value) ? ParameterType::INTEGER : ParameterType::STRING);
-        }
-        if ($condition !== null) {
-            $query->where($condition);
-        }
+        return $query;
+    }
 
-        return $db->setQuery($query)->loadAssocList('option_id', 'label');
+    private function label($query, string $kind, string $alias): string
+    {
+        $native = Overrides::column($this->db, $query, $kind, $alias, 'native');
+        $name = Overrides::column($this->db, $query, $kind, $alias, 'name');
+
+        return "COALESCE(NULLIF(" . $native . ", ''), " . $name . ')';
     }
 }

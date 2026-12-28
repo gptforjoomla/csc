@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+    <fields name="filter">
+        <field name="search" type="text" label="JSEARCH_FILTER" hint="JSEARCH_FILTER" />
+        <field name="dataset" type="list" label="COM_CSC_DATASET" onchange="this.form.submit()">
+            <option value="">COM_CSC_SELECT_DATASET</option>
+            <option value="regions">COM_CSC_REGIONS</option>
+            <option value="subregions">COM_CSC_SUBREGIONS</option>
+            <option value="countries">COM_CSC_COUNTRIES</option>
+            <option value="states">COM_CSC_STATES</option>
+            <option value="counties">COM_CSC_COUNTIES</option>
+            <option value="cities">COM_CSC_CITIES</option>
+            <option value="postcodes">COM_CSC_POSTCODES</option>
+        </field>
+    </fields>
+    <fields name="list">
+        <field name="fullordering" type="list" label="JGLOBAL_SORT_BY" default="o.modified_at DESC" onchange="this.form.submit()">
+            <option value="o.modified_at DESC">JGLOBAL_MODIFIED_DESC</option>
+            <option value="o.modified_at ASC">JGLOBAL_MODIFIED_ASC</option>
+            <option value="o.dataset ASC">COM_CSC_DATASET</option>
+            <option value="o.record_key ASC">COM_CSC_RECORD</option>
+            <option value="o.field ASC">COM_CSC_FIELD</option>
+        </field>
+        <field name="limit" type="limitbox" label="JGLOBAL_LIST_LIMIT" onchange="this.form.submit()" />
+    </fields>
+</form>

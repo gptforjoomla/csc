@@ -2,8 +2,13 @@
 
 declare(strict_types=1);
 
+use Gptforjoomla\Component\Csc\Administrator\Service\SchemaMigration;
+use Joomla\CMS\Factory;
+use Joomla\CMS\Installer\InstallerAdapter;
 use Joomla\CMS\Installer\InstallerScriptInterface;
 use Joomla\CMS\Installer\InstallerScriptTrait;
+use Joomla\CMS\Log\Log;
+use Joomla\Database\DatabaseInterface;
 
 \defined('_JEXEC') || die;
 
@@ -26,5 +31,24 @@ return new class implements InstallerScriptInterface {
     {
         $this->minimumJoomla = '6.0.0';
         $this->minimumPhp = '8.3.0';
+    }
+
+    public function postflight(string $type, InstallerAdapter $adapter): bool
+    {
+        if (!in_array($type, ['install', 'update', 'discover_install'], true)) {
+            return true;
+        }
+
+        $services = JPATH_ADMINISTRATOR . '/components/com_csc/src/Service/';
+        require_once $services . 'Datasets.php';
+        require_once $services . 'SchemaMigration.php';
+
+        try {
+            (new SchemaMigration(Factory::getContainer()->get(DatabaseInterface::class)))->migrate();
+            return true;
+        } catch (\Throwable $error) {
+            Log::add($error->getMessage(), Log::ERROR, 'jerror');
+            return false;
+        }
     }
 };

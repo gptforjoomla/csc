@@ -8,171 +8,174 @@ use Joomla\Database\DatabaseInterface;
 
 \defined('_JEXEC') || die;
 
-/**
- * Merge a versioned upstream CSV snapshot without replacing the Joomla tables.
- */
 final class Importer
 {
-    private const COLUMNS = [
-        'countries' => ['id', 'name', 'native', 'iso2', 'iso3'],
-        'states' => ['id', 'name', 'native', 'country_id', 'country_code', 'iso2'],
-        'cities' => ['id', 'name', 'native', 'country_id', 'country_code', 'state_id', 'state_code', 'latitude', 'longitude'],
-    ];
-
     public function __construct(private readonly DatabaseInterface $db)
     {
     }
 
-    /** @param array<string,string> Uploaded CSC CSV or CSV.GZ file paths. */
+    /**
+     * Merge one release without deleting catalogue rows or assigning new IDs to existing locations.
+     *
+     * @param array<string,string> $files Uploaded JSON, CSV, or Gzip-compressed release files.
+     */
     public function import(array $files): void
     {
         $staged = [];
         $locked = false;
-        $lockName = "SHA2(CONCAT(DATABASE(), ':csc:', " . $this->db->quote($this->db->getPrefix()) . '), 256)';
+        $checks = null;
+        $db = $this->db;
+        $lockName = "SHA2(CONCAT(DATABASE(), ':csc:', " . $db->quote($db->getPrefix()) . '), 256)';
         try {
-            foreach (self::COLUMNS as $kind => $columns) {
-                $destination = $this->db->quoteName(Datasets::table($kind));
-                $stage = $this->db->quoteName('csc_import_' . $kind);
-                $list = implode(', ', $this->db->quoteName($columns));
+            foreach (array_intersect_key(Datasets::FIELDS, Datasets::ALL) as $kind => $fields) {
+                $destination = $db->quoteName(Datasets::table($kind));
+                $stage = $db->quoteName('csc_import_' . $kind);
+                $list = implode(', ', $db->quoteName(array_keys($fields)));
                 $this->execute('CREATE TEMPORARY TABLE ' . $stage . ' AS SELECT ' . $list . ' FROM ' . $destination . ' WHERE 1=0');
                 $staged[] = $stage;
-                $this->execute('ALTER TABLE ' . $stage . ' ADD PRIMARY KEY (id)');
-                $this->load($kind, $stage, $files[$kind], $columns);
+                $this->execute('ALTER TABLE ' . $stage . ' ADD PRIMARY KEY (id), ADD supplied BIGINT UNSIGNED NOT NULL,'
+                    . ' MODIFY updated_at DATETIME NULL, MODIFY flag TINYINT NULL'
+                    . ($kind === 'cities' ? ', MODIFY created_at DATETIME NULL, MODIFY latitude DECIMAL(10,8) NULL, MODIFY longitude DECIMAL(11,8) NULL, MODIFY country_code CHAR(2) NULL' : '')
+                    . ($kind === 'states' ? ', MODIFY country_code CHAR(2) NULL' : ''));
+                $this->load($kind, $stage, $files[$kind], $fields);
             }
 
-            // Serialize validation and merging so concurrent imports cannot reassign the same IDs.
-            $locked = (int) $this->db->setQuery('SELECT GET_LOCK(' . $lockName . ', 10)')->loadResult() === 1;
+            // Serialize validation and merging so concurrent imports cannot make conflicting changes.
+            $locked = (int) $db->setQuery('SELECT GET_LOCK(' . $lockName . ', 10)')->loadResult() === 1;
             if (!$locked) {
                 throw new \RuntimeException('Another CSC import is in progress.');
             }
             $this->assertSnapshot();
-            $this->db->transactionStart();
+
+            // The three-file export may link to counties supplied later by a full world dump.
+            // Country and state relationships were already verified against this snapshot.
+            $checks = (int) $db->setQuery('SELECT @@SESSION.foreign_key_checks')->loadResult();
+            $this->execute('SET SESSION foreign_key_checks = 0');
+            $db->transactionStart();
             try {
-                foreach (self::COLUMNS as $kind => $columns) {
-                    $this->merge($kind, $columns);
+                $this->mergeRegions();
+                foreach (array_intersect_key(Datasets::FIELDS, Datasets::ALL) as $kind => $fields) {
+                    $this->merge($kind, array_keys($fields));
                 }
-                $this->db->transactionCommit();
-            } catch (\Throwable $exception) {
-                $this->db->transactionRollback();
-                throw $exception;
+                $db->transactionCommit();
+            } catch (\Throwable $error) {
+                $db->transactionRollback();
+                throw $error;
             }
         } finally {
             try {
+                if ($checks !== null) {
+                    $this->execute('SET SESSION foreign_key_checks = ' . $checks);
+                }
                 foreach (array_reverse($staged) as $stage) {
                     $this->execute('DROP TEMPORARY TABLE IF EXISTS ' . $stage);
                 }
             } finally {
                 if ($locked) {
-                    $this->db->setQuery('SELECT RELEASE_LOCK(' . $lockName . ')')->loadResult();
+                    $db->setQuery('SELECT RELEASE_LOCK(' . $lockName . ')')->loadResult();
                 }
             }
         }
     }
 
-    private function load(string $kind, string $table, string $path, array $columns): void
+    private function load(string $kind, string $table, string $path, array $fields): void
     {
-        $magic = file_get_contents($path, false, null, 0, 2);
-        $handle = fopen($magic === "\x1f\x8b" ? 'compress.zlib://' . $path : $path, 'rb');
-        if (!$handle) {
-            throw new \InvalidArgumentException('Cannot open ' . $kind . ' CSV.');
-        }
-
-        try {
-            $head = fgetcsv($handle, 1048576, ',', '"', '');
-            if (!is_array($head)) {
-                throw new \InvalidArgumentException('Missing CSV header for ' . $kind . '.');
-            }
-            $head[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $head[0]);
-            $headers = array_flip($head);
-            $required = array_diff($columns, ['native', 'latitude', 'longitude', 'state_code']);
-            if ($kind === 'states') {
-                $required = array_diff($required, ['iso2']);
-            }
-
-            if (array_diff($required, array_keys($headers)) !== []) {
-                throw new \InvalidArgumentException('Missing required CSV columns for ' . $kind . '.');
-            }
-
-            $count = 0;
-            $values = [];
-            $prefix = 'INSERT INTO ' . $table . ' (' . implode(', ', $this->db->quoteName($columns)) . ') VALUES ';
-            while (($row = fgetcsv($handle, 1048576, ',', '"', '')) !== false) {
-                if ($row === [null]) {
-                    continue;
-                }
-
-                if (++$count > 500000 || count($row) !== count($head)) {
-                    throw new \InvalidArgumentException('Invalid CSV row in ' . $kind . '.');
-                }
-
-                $result = [];
-                foreach ($columns as $column) {
-                    $value = trim((string) ($row[$headers[$column] ?? -1] ?? ''));
-                    $result[] = $this->db->quote($this->validate($kind, $column, $value, $count));
-                }
-                $values[] = '(' . implode(',', $result) . ')';
-                if (count($values) === 300) {
-                    $this->execute($prefix . implode(',', $values));
-                    $values = [];
-                }
-            }
-
-            if ($count === 0) {
-                throw new \InvalidArgumentException('Empty CSV for ' . $kind . '.');
-            }
-            if ($values !== []) {
-                $this->execute($prefix . implode(',', $values));
-            }
-        } finally {
-            fclose($handle);
-        }
-    }
-
-    private function validate(string $kind, string $column, string $value, int $line): string
-    {
-        $valid = match ($column) {
-            'id', 'country_id' => ctype_digit($value) && (int) $value > 0 && (int) $value <= 16777215,
-            'state_id' => $value === '' || (ctype_digit($value) && (int) $value <= 16777215),
-            'country_code' => (bool) preg_match('/^[A-Z]{2}$/D', $value),
-            'iso2' => $kind !== 'countries' || (bool) preg_match('/^[A-Z]{2}$/D', $value),
-            'iso3' => (bool) preg_match('/^[A-Z]{3}$/D', $value),
-            'latitude' => $value === '' || (is_numeric($value) && abs((float) $value) <= 90),
-            'longitude' => $value === '' || (is_numeric($value) && abs((float) $value) <= 180),
-            'name' => $value !== '' && mb_strlen($value) <= ($kind === 'countries' ? 100 : 255),
-            default => mb_strlen($value) <= 255,
+        $db = $this->db;
+        $columns = $fields;
+        $required = match ($kind) {
+            'countries' => ['id', 'name', 'iso2'],
+            'states' => ['id', 'name', 'country_id'],
+            'cities' => ['id', 'name', 'country_id', 'state_id'],
         };
+        $derived = match ($kind) {
+            'countries' => [],
+            'states' => ['country_name'],
+            'cities' => ['country_name', 'state_name'],
+        };
+        $count = 0;
+        $values = [];
+        $prefix = 'INSERT INTO ' . $table . ' (' . implode(', ', $db->quoteName([...array_keys($columns), 'supplied'])) . ') VALUES ';
+        $reader = new SnapshotReader();
 
-        if (!$valid) {
-            throw new \InvalidArgumentException(sprintf('%s row %d has an invalid %s value.', $kind, $line + 1, $column));
+        foreach ($reader->read($path) as $row) {
+            if (++$count > 500000 || array_diff($required, array_keys($row)) !== []) {
+                throw new \InvalidArgumentException('Invalid or oversized ' . $kind . ' data file.');
+            }
+
+            $unknown = array_diff(array_keys($row), array_keys($columns), $derived);
+            if ($unknown !== []) {
+                throw new \InvalidArgumentException('Unsupported ' . $kind . ' fields: ' . implode(', ', $unknown) . '.');
+            }
+
+            $present = 0;
+            $valuesForRow = [];
+            foreach ($columns as $column => $type) {
+                $value = SourceValue::normalize($row[$column] ?? null, $type, $kind, $count, $column);
+                if (in_array($column, $required, true) && $column !== 'state_id' && $value === null) {
+                    throw new \InvalidArgumentException(sprintf('%s record %d is missing %s.', $kind, $count, $column));
+                }
+                $valuesForRow[] = $value === null ? 'NULL' : $db->quote($value);
+            }
+
+            // The mask distinguishes an omitted source field from an explicit null in JSON or CSV.
+            foreach (array_keys($fields) as $index => $column) {
+                if (array_key_exists($column, $row)) {
+                    $present |= 1 << $index;
+                }
+            }
+            $valuesForRow[] = (string) $present;
+            $values[] = '(' . implode(',', $valuesForRow) . ')';
+
+            if (count($values) === 200) {
+                $this->execute($prefix . implode(',', $values));
+                $values = [];
+            }
         }
 
-        if (in_array($column, ['latitude', 'longitude'], true)) {
-            return $value === '' ? '0' : number_format((float) $value, 8, '.', '');
+        if ($count === 0) {
+            throw new \InvalidArgumentException('Empty dataset: ' . $kind . '.');
         }
-        if ($column === 'state_id' && $value === '') {
-            return '0';
+        if ($values !== []) {
+            $this->execute($prefix . implode(',', $values));
         }
-
-        return $value;
     }
 
     private function assertSnapshot(): void
     {
         $db = $this->db;
         $rules = [
-            'SELECT 1 FROM csc_import_countries GROUP BY iso2 HAVING COUNT(*) > 1 LIMIT 1',
-            'SELECT 1 FROM csc_import_states s LEFT JOIN csc_import_countries c ON c.id=s.country_id AND c.iso2=s.country_code WHERE c.id IS NULL LIMIT 1',
-            'SELECT 1 FROM csc_import_cities t LEFT JOIN csc_import_countries c ON c.id=t.country_id AND c.iso2=t.country_code LEFT JOIN csc_import_states s ON s.id=t.state_id AND s.country_id=t.country_id WHERE c.id IS NULL OR (t.state_id<>0 AND s.id IS NULL) LIMIT 1',
-            'SELECT 1 FROM csc_import_countries n JOIN ' . $db->quoteName(Datasets::table('countries')) . ' o ON (n.id=o.id OR n.iso2=o.iso2) WHERE n.id<>o.id OR n.iso2<>o.iso2 LIMIT 1',
-            'SELECT 1 FROM csc_import_states n JOIN ' . $db->quoteName(Datasets::table('states')) . ' o ON n.id=o.id WHERE n.country_id<>o.country_id OR n.country_code<>o.country_code LIMIT 1',
-            'SELECT 1 FROM csc_import_cities n JOIN ' . $db->quoteName(Datasets::table('cities')) . ' o ON n.id=o.id WHERE n.country_id<>o.country_id OR n.state_id<>o.state_id LIMIT 1',
+            'duplicate country code' => 'SELECT MIN(id) FROM csc_import_countries GROUP BY iso2 HAVING COUNT(*) > 1 LIMIT 1',
+            'country region' => 'SELECT id FROM csc_import_countries WHERE (region IS NOT NULL AND region_id IS NULL) OR (subregion IS NOT NULL AND subregion_id IS NULL) LIMIT 1',
+            'conflicting region names' => 'SELECT MIN(id) FROM csc_import_countries WHERE region_id IS NOT NULL GROUP BY region_id HAVING COUNT(DISTINCT BINARY region) > 1 LIMIT 1',
+            'conflicting subregions' => 'SELECT MIN(id) FROM csc_import_countries WHERE subregion_id IS NOT NULL GROUP BY subregion_id HAVING COUNT(DISTINCT BINARY subregion) > 1 OR COUNT(DISTINCT region_id) > 1 LIMIT 1',
+            'state country' => 'SELECT s.id FROM csc_import_states s LEFT JOIN csc_import_countries c ON c.id = s.country_id'
+                . ' WHERE c.id IS NULL OR (s.country_code IS NOT NULL AND s.country_code <> c.iso2) LIMIT 1',
+            'city parents' => 'SELECT z.id FROM csc_import_cities z LEFT JOIN csc_import_countries c ON c.id = z.country_id'
+                . ' LEFT JOIN csc_import_states s ON s.id = z.state_id AND s.country_id = z.country_id'
+                . ' WHERE c.id IS NULL OR (z.country_code IS NOT NULL AND z.country_code <> c.iso2)'
+                . ' OR (z.state_id IS NOT NULL AND (s.id IS NULL OR (z.state_code IS NOT NULL AND NOT (z.state_code <=> s.iso2)))) LIMIT 1',
+            'reassigned country' => 'SELECT n.id FROM csc_import_countries n JOIN #__csc_countries o ON n.id = o.id OR n.iso2 = o.iso2'
+                . ' WHERE n.id <> o.id OR n.iso2 <> o.iso2 LIMIT 1',
+            'reassigned state' => 'SELECT n.id FROM csc_import_states n JOIN #__csc_states o ON n.id = o.id WHERE n.country_id <> o.country_id LIMIT 1',
+            'reassigned city' => 'SELECT n.id FROM csc_import_cities n JOIN #__csc_cities o ON n.id = o.id'
+                . ' WHERE n.country_id <> o.country_id OR NOT (n.state_id <=> o.state_id) LIMIT 1',
         ];
 
-        foreach ($rules as $query) {
-            if ($db->setQuery($query)->loadResult()) {
-                throw new \InvalidArgumentException('Check the country and state relationships and resolve any reassigned identifiers before importing.');
+        foreach ($rules as $constraint => $query) {
+            $id = $db->setQuery($query)->loadResult();
+            if ($id !== null) {
+                throw new \InvalidArgumentException(sprintf('Record %s conflicts with the %s relationship.', $id, $constraint));
             }
         }
+    }
+
+    private function mergeRegions(): void
+    {
+        $this->execute('INSERT INTO #__csc_regions (id, name) SELECT region_id, MAX(region) FROM csc_import_countries'
+            . ' WHERE region_id IS NOT NULL AND region IS NOT NULL GROUP BY region_id ON DUPLICATE KEY UPDATE name = VALUES(name)');
+        $this->execute('INSERT INTO #__csc_subregions (id, region_id, name) SELECT subregion_id, MAX(region_id), MAX(subregion)'
+            . ' FROM csc_import_countries WHERE subregion_id IS NOT NULL AND subregion IS NOT NULL GROUP BY subregion_id'
+            . ' ON DUPLICATE KEY UPDATE region_id = COALESCE(VALUES(region_id), region_id), name = VALUES(name)');
     }
 
     private function merge(string $kind, array $columns): void
@@ -180,35 +183,38 @@ final class Importer
         $db = $this->db;
         $table = $db->quoteName(Datasets::table($kind));
         $stage = $db->quoteName('csc_import_' . $kind);
+        $immutable = match ($kind) {
+            'countries' => ['id', 'iso2'],
+            'states' => ['id', 'country_id'],
+            'cities' => ['id', 'country_id', 'state_id'],
+        };
+        $joins = match ($kind) {
+            'states' => ' JOIN csc_import_countries c ON c.id = n.country_id',
+            'cities' => ' JOIN csc_import_countries c ON c.id = n.country_id LEFT JOIN csc_import_states s ON s.id = n.state_id',
+            default => '',
+        };
+        $assignments = [];
+        $select = [];
+        foreach ($columns as $index => $column) {
+            $key = $db->quoteName($column);
+            $expression = match (true) {
+                $column === 'country_code' => 'COALESCE(n.country_code, c.iso2)',
+                $column === 'state_code' => "IF(n.state_id IS NULL, NULL, COALESCE(n.state_code, s.iso2, ''))",
+                $column === 'updated_at' => 'COALESCE(n.updated_at, CURRENT_TIMESTAMP)',
+                $column === 'flag' => 'COALESCE(n.flag, 1)',
+                $kind === 'cities' && $column === 'created_at' => "COALESCE(n.created_at, '2014-01-01 12:01:01')",
+                default => 'n.' . $key,
+            };
 
-        $data = array_diff($columns, ['id', 'iso2', 'iso3', 'country_id', 'country_code', 'state_id']);
-        if ($kind === 'states') {
-            $data[] = 'iso2';
-        }
-        $assignments = array_map(fn (string $column): string => 'o.' . $db->quoteName($column) . '=n.' . $db->quoteName($column), $data);
-        $this->execute('UPDATE ' . $table . ' o JOIN ' . $stage . ' n ON n.id=o.id SET ' . implode(',', $assignments));
-
-        $dest = $db->quoteName($columns);
-        $select = $db->quoteName($columns);
-        foreach (array_keys($select) as $index) {
-            $select[$index] = 'n.' . $select[$index];
-        }
-        foreach (['checked_out_time', 'created_at', 'updated_at'] as $date) {
-            $dest[] = $db->quoteName($date);
-            $select[] = 'CURRENT_TIMESTAMP';
-        }
-
-        // Versions 3.0.0 and 6.0.0 use different types for the city editor column.
-        if ($kind === 'cities') {
-            $legacyType = $db->getTableColumns($db->replacePrefix(Datasets::table($kind)))['updated_by'] ?? '';
-            if (str_starts_with($legacyType, 'datetime')) {
-                $dest[] = $db->quoteName('updated_by');
-                $select[] = 'CURRENT_TIMESTAMP';
+            $select[] = $expression;
+            if (!in_array($column, $immutable, true)) {
+                $assignments[] = 'o.' . $key . ' = IF(n.supplied & ' . (1 << $index) . ', ' . $expression . ', o.' . $key . ')';
             }
         }
 
-        $this->execute('INSERT INTO ' . $table . ' (' . implode(',', $dest) . ') SELECT '
-            . implode(',', $select) . ' FROM ' . $stage . ' n LEFT JOIN ' . $table . ' o ON n.id=o.id WHERE o.id IS NULL');
+        $this->execute('UPDATE ' . $table . ' o JOIN ' . $stage . ' n ON n.id = o.id' . $joins . ' SET ' . implode(', ', $assignments));
+        $this->execute('INSERT INTO ' . $table . ' (' . implode(', ', $db->quoteName($columns)) . ') SELECT '
+            . implode(', ', $select) . ' FROM ' . $stage . ' n' . $joins . ' LEFT JOIN ' . $table . ' o ON n.id = o.id WHERE o.id IS NULL');
     }
 
     private function execute(string $query): void

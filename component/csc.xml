@@ -5,7 +5,7 @@
     <creationDate>2026-12-28</creationDate>
     <copyright>Copyright miniJOOMLA</copyright>
     <license>GNU General Public License version 2 or later</license>
-    <version>6.0.0</version>
+    <version>6.3.0</version>
     <description>COM_CSC_XML_DESCRIPTION</description>
     <namespace path="src">Gptforjoomla\Component\Csc</namespace>
     <scriptfile>install.php</scriptfile>
@@ -21,10 +21,22 @@
         <folder>js</folder>
     </media>
     <administration>
-        <menu view="locations">COM_CSC</menu>
+        <menu view="regions">COM_CSC</menu>
+        <submenu>
+            <menu view="regions">COM_CSC_REGIONS</menu>
+            <menu view="subregions">COM_CSC_SUBREGIONS</menu>
+            <menu view="countries">COM_CSC_COUNTRIES</menu>
+            <menu view="states">COM_CSC_STATES</menu>
+            <menu view="counties">COM_CSC_COUNTIES</menu>
+            <menu view="cities">COM_CSC_CITIES</menu>
+            <menu view="postcodes">COM_CSC_POSTCODES</menu>
+            <menu view="overrides">COM_CSC_OVERRIDES</menu>
+            <menu view="import">COM_CSC_IMPORT</menu>
+        </submenu>
         <files folder="admin">
             <filename>access.xml</filename>
             <filename>config.xml</filename>
+            <folder>forms</folder>
             <folder>language</folder>
             <folder>services</folder>
             <folder>sql</folder>

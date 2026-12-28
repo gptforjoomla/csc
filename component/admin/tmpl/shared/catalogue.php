@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+use Gptforjoomla\Component\Csc\Administrator\Service\Datasets;
+use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Layout\LayoutHelper;
+use Joomla\CMS\Router\Route;
+
+\defined('_JEXEC') || die;
+
+$kind = $this->getName();
+$itemView = Datasets::ITEM[$kind];
+$order = $this->state->get('list.ordering');
+$direction = $this->state->get('list.direction');
+$secondary = match ($kind) {
+    'regions', 'subregions' => null,
+    'postcodes' => 'COM_CSC_LOCALITY_NAME',
+    default => 'COM_CSC_NATIVE',
+};
+$columns = match ($kind) {
+    'countries' => ['iso2' => 'COM_CSC_COUNTRY_CODE', 'capital' => 'COM_CSC_CAPITAL'],
+    'subregions' => ['region_name' => 'COM_CSC_REGION'],
+    'states' => ['country_name' => 'COM_CSC_COUNTRY', 'iso3166_2' => 'COM_CSC_ISO3166_2'],
+    'cities', 'counties' => ['country_name' => 'COM_CSC_COUNTRY', 'state_name' => 'COM_CSC_STATE'],
+    'postcodes' => ['country_name' => 'COM_CSC_COUNTRY', 'state_name' => 'COM_CSC_STATE', 'city_name' => 'COM_CSC_CITY'],
+    default => [],
+};
+?>
+<form action="<?php echo Route::_('index.php?option=com_csc&view=' . $kind); ?>" method="post" name="adminForm" id="adminForm">
+    <?php echo LayoutHelper::render('joomla.searchtools.default', ['view' => $this]); ?>
+
+    <?php if (!$this->items) : ?>
+        <p class="alert alert-info"><?php echo Text::_('JGLOBAL_NO_MATCHING_RESULTS'); ?></p>
+    <?php else : ?>
+        <div class="table-responsive">
+            <table class="table itemList">
+                <caption class="visually-hidden"><?php echo Text::_(Datasets::LABELS[$kind]); ?></caption>
+                <thead>
+                    <tr>
+                        <th scope="col" class="w-5"><?php echo HTMLHelper::_('searchtools.sort', 'JSTATUS', 'a.state', $direction, $order); ?></th>
+                        <th scope="col"><?php echo HTMLHelper::_('searchtools.sort', $kind === 'postcodes' ? 'COM_CSC_CODE' : 'JGLOBAL_NAME', 'a.name', $direction, $order); ?></th>
+                        <?php if ($secondary !== null) : ?>
+                            <th scope="col"><?php echo HTMLHelper::_('searchtools.sort', $secondary, 'a.native', $direction, $order); ?></th>
+                        <?php endif; ?>
+                        <?php foreach ($columns as $label) : ?>
+                            <th scope="col"><?php echo Text::_($label); ?></th>
+                        <?php endforeach; ?>
+                        <th scope="col" class="w-5 text-end"><?php echo HTMLHelper::_('searchtools.sort', 'JGRID_HEADING_ID', 'a.id', $direction, $order); ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($this->items as $item) : ?>
+                        <?php $status = (int) $item->state === 0 ? 'JUNPUBLISHED'
+                            : ((int) $item->effective_state === 1 ? 'JPUBLISHED' : 'COM_CSC_INHERITED_UNPUBLISHED'); ?>
+                        <tr>
+                            <td><?php echo Text::_($status); ?></td>
+                            <th scope="row">
+                                <a href="<?php echo Route::_('index.php?option=com_csc&view=' . $itemView . '&id=' . (int) $item->id); ?>">
+                                    <?php echo $this->escape($item->name); ?>
+                                </a>
+                            </th>
+                            <?php if ($secondary !== null) : ?>
+                                <td><?php echo $this->escape($item->native ?: ''); ?></td>
+                            <?php endif; ?>
+                            <?php foreach ($columns as $column => $label) : ?>
+                                <?php $value = $item->$column ?? ''; ?>
+                                <?php if ($column === 'iso2' && !empty($item->iso3)) :
+                                    $value .= ' / ' . $item->iso3;
+                                endif; ?>
+                                <td><?php echo $this->escape((string) $value); ?></td>
+                            <?php endforeach; ?>
+                            <td class="text-end"><?php echo (int) $item->id; ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+
+        <?php echo $this->pagination->getListFooter(); ?>
+    <?php endif; ?>
+
+    <input type="hidden" name="task" value="">
+    <?php echo HTMLHelper::_('form.token'); ?>
+</form>

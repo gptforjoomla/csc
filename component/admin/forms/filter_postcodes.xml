@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form addfieldprefix="Gptforjoomla\Component\Csc\Administrator\Field">
+    <fields name="filter">
+        <field name="search" type="text" label="JSEARCH_FILTER" hint="COM_CSC_POSTCODE_SEARCH" />
+        <field name="published" type="list" label="JSTATUS" onchange="this.form.submit()">
+            <option value="">JOPTION_SELECT_PUBLISHED</option>
+            <option value="1">JPUBLISHED</option>
+            <option value="0">JUNPUBLISHED</option>
+        </field>
+        <field name="country_id" type="sql" label="COM_CSC_COUNTRY" onchange="this.form.submit()"
+            query="SELECT id AS value, name AS text FROM #__csc_countries ORDER BY name, id">
+            <option value="">COM_CSC_SELECT_COUNTRY</option>
+        </field>
+        <field name="state_id" type="statefilter" label="COM_CSC_STATE" onchange="this.form.submit()">
+            <option value="">COM_CSC_SELECT_STATE</option>
+        </field>
+        <field name="city" type="text" label="COM_CSC_CITY" hint="COM_CSC_FILTER_CITY" onchange="this.form.submit()" />
+    </fields>
+    <fields name="list">
+        <field name="fullordering" type="list" label="JGLOBAL_SORT_BY" default="a.name ASC" onchange="this.form.submit()">
+            <option value="a.name ASC">COM_CSC_CODE_ASC</option>
+            <option value="a.name DESC">COM_CSC_CODE_DESC</option>
+            <option value="a.state ASC">JSTATUS_ASC</option>
+            <option value="a.state DESC">JSTATUS_DESC</option>
+            <option value="a.id ASC">JGRID_HEADING_ID_ASC</option>
+            <option value="a.id DESC">JGRID_HEADING_ID_DESC</option>
+        </field>
+        <field name="limit" type="limitbox" label="JGLOBAL_LIST_LIMIT" onchange="this.form.submit()" />
+    </fields>
+</form>

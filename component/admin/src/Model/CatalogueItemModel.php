@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Gptforjoomla\Component\Csc\Administrator\Model;
+
+use Gptforjoomla\Component\Csc\Administrator\Service\Datasets;
+use Gptforjoomla\Component\Csc\Administrator\Service\Overrides;
+use Gptforjoomla\Component\Csc\Administrator\Table\CatalogueTable;
+use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\MVC\Model\AdminModel;
+use Joomla\Database\ParameterType;
+
+\defined('_JEXEC') || die;
+
+abstract class CatalogueItemModel extends AdminModel
+{
+    protected const KIND = '';
+
+    public function getTable($name = '', $prefix = '', $options = []): CatalogueTable
+    {
+        return new CatalogueTable($this->getDatabase(), static::KIND);
+    }
+
+    public function getItem($pk = null): object
+    {
+        $id = (int) ($pk ?? $this->getState($this->getName() . '.id'));
+        $item = Datasets::detail($this->getDatabase(), static::KIND, $id);
+
+        if (!$item) {
+            throw new \RuntimeException(Text::_('JERROR_LAYOUT_PAGE_NOT_FOUND'), 404);
+        }
+
+        return $item;
+    }
+
+    public function getForm($data = [], $loadData = true)
+    {
+        $name = $this->getName();
+        $form = $this->loadForm('com_csc.' . $name, $name, ['control' => 'jform', 'load_data' => $loadData]);
+        if (!$form) {
+            return false;
+        }
+
+        $user = Factory::getApplication()->getIdentity();
+        if (!$user->authorise('core.edit.state', 'com_csc')) {
+            $form->setFieldAttribute('state', 'disabled', 'true');
+            $form->setFieldAttribute('state', 'filter', 'unset');
+        }
+        if (!$user->authorise('core.edit', 'com_csc')) {
+            foreach (array_keys(Datasets::FIELDS[static::KIND]) as $field) {
+                if ($field !== 'id' && $form->getField($field)) {
+                    $form->setFieldAttribute($field, 'readonly', 'true');
+                    $form->setFieldAttribute($field, 'required', 'false');
+                    $form->setFieldAttribute($field, 'filter', 'unset');
+                }
+            }
+        }
+
+        return $form;
+    }
+
+    protected function loadFormData(): object
+    {
+        $app = Factory::getApplication();
+        $data = $app->getUserState('com_csc.edit.' . $this->getName() . '.data', []);
+        $data = (object) ($data ?: $this->getItem());
+        $this->preprocessData('com_csc.' . $this->getName(), $data);
+
+        return $data;
+    }
+
+    /** @return list<string> Editable fields that have a stored local value. */
+    public function getLocalFields(): array
+    {
+        $user = Factory::getApplication()->getIdentity();
+        $available = $user->authorise('core.edit', 'com_csc') ? Datasets::EDITABLE[static::KIND] : [];
+        if ($user->authorise('core.edit.state', 'com_csc')) {
+            $available[] = 'state';
+        }
+
+        $values = (new Overrides($this->getDatabase()))->values(static::KIND, (int) $this->getState($this->getName() . '.id'));
+        return array_values(array_intersect($available, array_keys($values)));
+    }
+
+    public function save($data): bool
+    {
+        $app = Factory::getApplication();
+        $user = $app->getIdentity();
+        $id = (int) ($data['id'] ?? 0);
+        if ($id < 1 || (!$user->authorise('core.edit', 'com_csc') && !$user->authorise('core.edit.state', 'com_csc'))) {
+            $this->setError(Text::_('JERROR_ALERTNOAUTHOR'));
+            return false;
+        }
+
+        try {
+            (new Overrides($this->getDatabase()))->save(
+                static::KIND,
+                $id,
+                $data,
+                $app->getInput()->post->get('csc_reset', [], 'array'),
+                (int) $user->id,
+                $user->authorise('core.edit', 'com_csc'),
+                $user->authorise('core.edit.state', 'com_csc')
+            );
+        } catch (\Exception $error) {
+            $this->setError($error->getMessage());
+            return false;
+        }
+
+        $this->setState($this->getName() . '.id', $id);
+        $this->cleanCache();
+
+        return true;
+    }
+}
