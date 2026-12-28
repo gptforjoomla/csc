@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Gptforjoomla\Component\Csc\Administrator\Service\Datasets;
+use Joomla\CMS\Button\PublishedButton;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\LayoutHelper;
@@ -12,6 +13,8 @@ use Joomla\CMS\Router\Route;
 
 $kind = $this->getName();
 $itemView = Datasets::ITEM[$kind];
+$itemLink = $this->canEditItem ? 'task=' . $itemView . '.edit' : 'view=' . $itemView;
+$publishedButton = new PublishedButton();
 $order = $this->state->get('list.ordering');
 $direction = $this->state->get('list.direction');
 $secondary = match ($kind) {
@@ -39,8 +42,11 @@ $columns = match ($kind) {
                 <caption class="visually-hidden"><?php echo Text::_(Datasets::LABELS[$kind]); ?></caption>
                 <thead>
                     <tr>
-                        <th scope="col" class="w-5"><?php echo HTMLHelper::_('searchtools.sort', 'JSTATUS', 'a.state', $direction, $order); ?></th>
-                        <th scope="col"><?php echo HTMLHelper::_('searchtools.sort', $kind === 'postcodes' ? 'COM_CSC_CODE' : 'JGLOBAL_NAME', 'a.name', $direction, $order); ?></th>
+                        <?php if ($this->canChangeState) : ?>
+                            <td class="w-1 text-center"><?php echo HTMLHelper::_('grid.checkall'); ?></td>
+                        <?php endif; ?>
+                        <th scope="col" class="w-5 text-center"><?php echo HTMLHelper::_('searchtools.sort', 'JSTATUS', 'a.state', $direction, $order); ?></th>
+                        <th scope="col"><?php echo HTMLHelper::_('searchtools.sort', $kind === 'postcodes' ? 'COM_CSC_CODE' : 'JFIELD_NAME_LABEL', 'a.name', $direction, $order); ?></th>
                         <?php if ($secondary !== null) : ?>
                             <th scope="col"><?php echo HTMLHelper::_('searchtools.sort', $secondary, 'a.native', $direction, $order); ?></th>
                         <?php endif; ?>
@@ -51,13 +57,27 @@ $columns = match ($kind) {
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($this->items as $item) : ?>
-                        <?php $status = (int) $item->state === 0 ? 'JUNPUBLISHED'
-                            : ((int) $item->effective_state === 1 ? 'JPUBLISHED' : 'COM_CSC_INHERITED_UNPUBLISHED'); ?>
+                    <?php foreach ($this->items as $i => $item) : ?>
+                        <?php
+                        $state = (int) $item->state;
+                        $hiddenByParent = $state === 1 && (int) $item->effective_state === 0;
+                        ?>
                         <tr>
-                            <td><?php echo Text::_($status); ?></td>
+                            <?php if ($this->canChangeState) : ?>
+                                <td class="text-center"><?php echo HTMLHelper::_('grid.id', $i, $item->id, false, 'cid', 'cb', $item->name); ?></td>
+                            <?php endif; ?>
+                            <td class="text-center">
+                                <?php echo $publishedButton->render($state, $i, [
+                                    'task_prefix' => $itemView . '.',
+                                    'disabled' => !$this->canChangeState,
+                                    'id' => 'state-' . $item->id,
+                                ]); ?>
+                                <?php if ($hiddenByParent) : ?>
+                                    <small class="d-block text-body-secondary"><?php echo Text::_('COM_CSC_INHERITED_UNPUBLISHED'); ?></small>
+                                <?php endif; ?>
+                            </td>
                             <th scope="row">
-                                <a href="<?php echo Route::_('index.php?option=com_csc&view=' . $itemView . '&id=' . (int) $item->id); ?>">
+                                <a href="<?php echo Route::_('index.php?option=com_csc&' . $itemLink . '&id=' . (int) $item->id); ?>">
                                     <?php echo $this->escape($item->name); ?>
                                 </a>
                             </th>
@@ -82,5 +102,6 @@ $columns = match ($kind) {
     <?php endif; ?>
 
     <input type="hidden" name="task" value="">
+    <input type="hidden" name="boxchecked" value="0">
     <?php echo HTMLHelper::_('form.token'); ?>
 </form>

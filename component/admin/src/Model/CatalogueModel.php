@@ -19,7 +19,7 @@ abstract class CatalogueModel extends ListModel
 
     public function __construct($config = [], ?MVCFactoryInterface $factory = null)
     {
-        $config['filter_fields'] = ['a.name', 'a.id', 'a.native', 'a.state'];
+        $config['filter_fields'] = ['a.name', 'a.id', 'a.native', 'a.state', 'published', 'country_id', 'state_id', 'city'];
         parent::__construct($config, $factory);
     }
 

@@ -14,12 +14,34 @@ use Joomla\CMS\Toolbar\ToolbarHelper;
 abstract class CatalogueView extends ListView
 {
     protected $supportsBatch = false;
+    protected bool $canEditItem = false;
+    protected bool $canChangeState = false;
 
     protected function addToolbar(): void
     {
-        ToolbarHelper::title(Text::_(Datasets::LABELS[$this->getName()]), 'globe');
+        $kind = $this->getName();
+        $user = $this->getCurrentUser();
+        $this->canChangeState = $user->authorise('core.edit.state', 'com_csc');
+        $this->canEditItem = $this->canChangeState || $user->authorise('core.edit', 'com_csc');
 
-        if ($this->getCurrentUser()->authorise('core.options', 'com_csc')) {
+        ToolbarHelper::title(Text::_(Datasets::LABELS[$kind]), 'globe');
+
+        if ($this->canChangeState && $this->items) {
+            $task = Datasets::ITEM[$kind];
+            $toolbar = $this->getDocument()->getToolbar();
+            $actions = $toolbar->dropdownButton('status-group')
+                ->text('JTOOLBAR_CHANGE_STATUS')
+                ->toggleSplit(false)
+                ->icon('icon-ellipsis-h')
+                ->buttonClass('btn btn-action')
+                ->listCheck(true)
+                ->getChildToolbar();
+            $actions->publish($task . '.publish')->listCheck(true);
+            $actions->unpublish($task . '.unpublish')->listCheck(true);
+            $this->getDocument()->getWebAssetManager()->useScript('multiselect');
+        }
+
+        if ($user->authorise('core.options', 'com_csc')) {
             ToolbarHelper::preferences('com_csc');
         }
     }

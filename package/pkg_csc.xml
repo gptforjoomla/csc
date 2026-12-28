@@ -5,7 +5,7 @@
     <author>GPT for Joomla</author>
     <creationDate>2026-12-28</creationDate>
     <license>GNU General Public License version 2 or later</license>
-    <version>6.3.0</version>
+    <version>6.3.1</version>
     <description>Installs the CSC component and the Joomla custom field plugin.</description>
     <scriptfile>install.php</scriptfile>
     <blockChildUninstall>true</blockChildUninstall>

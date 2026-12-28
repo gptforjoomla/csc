@@ -2,7 +2,7 @@
 <form>
     <fieldset name="identity" label="COM_CSC_FIELDSET_IDENTITY">
         <field name="id" type="text" label="JGRID_HEADING_ID" readonly="true" filter="integer" />
-        <field name="name" type="text" label="JGLOBAL_NAME" maxlength="100" required="true" />
+        <field name="name" type="text" label="JFIELD_NAME_LABEL" maxlength="100" required="true" />
         <field name="native" type="text" label="COM_CSC_NATIVE" maxlength="255" />
         <field name="iso2" type="text" label="COM_CSC_ISO2" readonly="true" filter="unset" />
         <field name="iso3" type="text" label="COM_CSC_ISO3" readonly="true" filter="unset" />

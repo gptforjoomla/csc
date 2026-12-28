@@ -10,7 +10,6 @@ use Gptforjoomla\Component\Csc\Administrator\Table\CatalogueTable;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Model\AdminModel;
-use Joomla\Database\ParameterType;
 
 \defined('_JEXEC') || die;
 
@@ -82,6 +81,26 @@ abstract class CatalogueItemModel extends AdminModel
 
         $values = (new Overrides($this->getDatabase()))->values(static::KIND, (int) $this->getState($this->getName() . '.id'));
         return array_values(array_intersect($available, array_keys($values)));
+    }
+
+    /**
+     * Update the local publication settings for the requested records.
+     *
+     * @param array $ids Record identifiers submitted by the list form.
+     * @param bool $published The new local publication state.
+     * @return int Number of selected records that exist in the source catalogue.
+     */
+    public function setPublication(array $ids, bool $published): int
+    {
+        $count = (new Overrides($this->getDatabase()))->setPublication(
+            static::KIND,
+            $ids,
+            $published,
+            (int) $this->getCurrentUser()->id
+        );
+        $this->cleanCache();
+
+        return $count;
     }
 
     public function save($data): bool

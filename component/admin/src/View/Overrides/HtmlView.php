@@ -24,7 +24,7 @@ final class HtmlView extends ListView
     protected function fieldLabel(string $field): string
     {
         $key = match ($field) {
-            'name' => 'JGLOBAL_NAME',
+            'name' => 'JFIELD_NAME_LABEL',
             'state' => 'COM_CSC_LOCAL_PUBLICATION',
             'emojiU' => 'COM_CSC_EMOJI_U',
             default => 'COM_CSC_' . strtoupper($field),
