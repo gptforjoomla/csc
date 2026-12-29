@@ -154,11 +154,13 @@ abstract class CatalogueModel extends ListModel
 
         $order = (string) $this->getState('list.ordering', 'a.name');
         $direction = strtoupper((string) $this->getState('list.direction')) === 'DESC' ? 'DESC' : 'ASC';
-        $sort = ['a.name' => $name, 'a.native' => $native, 'a.state' => $effective, 'a.id' => 'a.id'];
+        // The narrow Cities page query does not select the display aliases used by other lists.
+        $stateOrder = $kind === 'cities' ? $effective : 'effective_state';
+        $sort = ['a.name' => $name, 'a.native' => $native, 'a.state' => $stateOrder, 'a.id' => 'a.id'];
         if (in_array($kind, Datasets::FEATURED, true)) {
             $featured = Overrides::column($db, $query, $kind, 'a', 'featured');
             $query->select($featured . ' AS featured');
-            $sort['a.featured'] = $featured;
+            $sort['a.featured'] = $kind === 'cities' ? $featured : 'featured';
 
             $featuredFilter = $this->getState('filter.featured');
             if (in_array((string) $featuredFilter, ['0', '1'], true)) {

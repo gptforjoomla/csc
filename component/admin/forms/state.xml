@@ -8,15 +8,6 @@
         <field name="native" type="text" label="COM_CSC_NATIVE" description="COM_CSC_NATIVE_DESC" maxlength="255" />
         <field name="type" type="text" label="COM_CSC_TYPE" description="COM_CSC_TYPE_DESC" maxlength="191" />
         <field name="type_local" type="text" label="COM_CSC_TYPE_LOCAL" description="COM_CSC_TYPE_LOCAL_DESC" maxlength="191" />
-        <field name="state" type="list" class="form-select-color-state" label="COM_CSC_LOCAL_PUBLICATION" description="COM_CSC_LOCAL_PUBLICATION_DESC" filter="integer" validate="options">
-            <option value="1">JPUBLISHED</option>
-            <option value="0">JUNPUBLISHED</option>
-        </field>
-        <field name="featured" type="radio" label="JFEATURED" description="COM_CSC_FEATURED_DESC"
-            layout="joomla.form.field.radio.switcher" default="0" filter="integer" validate="options">
-            <option value="0">JNO</option>
-            <option value="1">JYES</option>
-        </field>
     </fieldset>
     <fieldset name="translations" label="COM_CSC_TRANSLATIONS">
         <field name="translations" type="csctranslations" label="COM_CSC_TRANSLATIONS" description="COM_CSC_TRANSLATIONS_DESC"
@@ -46,6 +37,15 @@
         <field name="fips_code" type="text" class="csc-ltr" label="COM_CSC_FIPS_CODE" description="COM_CSC_FIPS_CODE_DESC" readonly="true" filter="unset" />
     </fieldset>
     <fieldset name="publishing" label="JGLOBAL_FIELDSET_PUBLISHING">
+        <field name="state" type="list" class="form-select-color-state" label="COM_CSC_LOCAL_PUBLICATION" description="COM_CSC_LOCAL_PUBLICATION_DESC" filter="integer" validate="options">
+            <option value="1">JPUBLISHED</option>
+            <option value="0">JUNPUBLISHED</option>
+        </field>
+        <field name="featured" type="radio" label="JFEATURED" description="COM_CSC_FEATURED_DESC"
+            layout="joomla.form.field.radio.switcher" default="0" filter="integer" validate="options">
+            <option value="0">JNO</option>
+            <option value="1">JYES</option>
+        </field>
         <field name="created_at" type="text" class="csc-ltr" label="COM_CSC_CREATED_AT" description="COM_CSC_CREATED_AT_DESC" readonly="true" filter="unset" />
         <field name="updated_at" type="text" class="csc-ltr" label="COM_CSC_UPDATED_AT" description="COM_CSC_UPDATED_AT_DESC" readonly="true" filter="unset" />
         <field name="id" type="text" class="csc-ltr" label="JGRID_HEADING_ID" description="COM_CSC_ID_DESC" readonly="true" filter="integer" />

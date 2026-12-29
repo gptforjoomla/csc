@@ -30,9 +30,24 @@ use Joomla\CMS\Router\Route;
     </div>
 
     <div class="main-card">
-        <?php $tabs = 'csc-' . $this->getName() . '-tabs'; ?>
-        <?php echo HTMLHelper::_('uitab.startTabSet', $tabs, ['active' => 'identity', 'recall' => true, 'breakpoint' => 768]); ?>
-        <?php foreach ($this->form->getFieldsets() as $fieldset) : ?>
+        <?php
+        $tabs = 'csc-' . $this->getName() . '-tabs';
+        $fieldsets = $this->form->getFieldsets();
+        if (isset($fieldsets['translations'])) {
+            $fieldsets = ['translations' => $fieldsets['translations']] + $fieldsets;
+        }
+        echo HTMLHelper::_('uitab.startTabSet', $tabs, ['active' => array_key_first($fieldsets), 'recall' => true, 'breakpoint' => 768]);
+        ?>
+        <?php foreach ($fieldsets as $fieldset) : ?>
+            <?php
+            $fields = array_filter(
+                $this->form->getFieldset($fieldset->name),
+                static fn ($field) => !in_array($field->fieldname, [$heading->fieldname, 'native'], true)
+            );
+            if ($fields === []) {
+                continue;
+            }
+            ?>
             <?php echo HTMLHelper::_('uitab.addTab', $tabs, $fieldset->name, Text::_($fieldset->label)); ?>
             <?php if ($fieldset->name === 'translations') : ?>
                 <?php $translations = $this->form->getField('translations'); ?>
@@ -43,37 +58,19 @@ use Joomla\CMS\Router\Route;
                 <?php echo HTMLHelper::_('uitab.endTab'); ?>
                 <?php continue; ?>
             <?php endif; ?>
-            <?php $showSidebar = $fieldset->name === 'identity'; ?>
-            <?php if ($showSidebar) : ?>
-                <div class="row">
-                    <div class="col-lg-9">
-            <?php endif; ?>
-            <fieldset class="<?php echo $showSidebar ? 'adminform' : 'options-form'; ?>">
+            <fieldset class="<?php echo $fieldset->name === 'identity' ? 'adminform' : 'options-form'; ?>">
                 <legend class="visually-hidden"><?php echo Text::_($fieldset->label); ?></legend>
-                <?php foreach ($this->form->getFieldset($fieldset->name) as $field) : ?>
-                    <?php if (!in_array($field->fieldname, [$heading->fieldname, 'native', 'state', 'featured'], true)) : ?>
-                        <?php echo $field->renderField(); ?>
-                        <?php if ($field->fieldname === 'longitude') : ?>
-                            <?php echo LayoutHelper::render('map-link', [
-                                'latitude' => $this->form->getValue('latitude'),
-                                'longitude' => $field->value,
-                                'track' => true,
-                            ], __DIR__); ?>
-                        <?php endif; ?>
+                <?php foreach ($fields as $field) : ?>
+                    <?php echo $field->renderField(); ?>
+                    <?php if ($field->fieldname === 'longitude') : ?>
+                        <?php echo LayoutHelper::render('map-link', [
+                            'latitude' => $this->form->getValue('latitude'),
+                            'longitude' => $field->value,
+                            'track' => true,
+                        ], __DIR__); ?>
                     <?php endif; ?>
                 <?php endforeach; ?>
             </fieldset>
-            <?php if ($showSidebar) : ?>
-                    </div>
-                    <div class="col-lg-3">
-                        <fieldset class="form-vertical">
-                            <legend class="visually-hidden"><?php echo Text::_('JGLOBAL_FIELDSET_PUBLISHING'); ?></legend>
-                            <?php echo $this->form->renderField('state'); ?>
-                            <?php echo $this->form->renderField('featured'); ?>
-                        </fieldset>
-                    </div>
-                </div>
-            <?php endif; ?>
             <?php echo HTMLHelper::_('uitab.endTab'); ?>
         <?php endforeach; ?>
 
