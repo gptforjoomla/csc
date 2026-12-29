@@ -44,7 +44,13 @@ return new class implements InstallerScriptInterface {
         require_once $services . 'SchemaMigration.php';
 
         try {
-            (new SchemaMigration(Factory::getContainer()->get(DatabaseInterface::class)))->migrate();
+            $db = Factory::getContainer()->get(DatabaseInterface::class);
+            (new SchemaMigration($db))->migrate();
+            $queue = file_get_contents(JPATH_ADMINISTRATOR . '/components/com_csc/sql/import-queue.mysql.sql');
+            if ($queue === false) {
+                throw new \RuntimeException('Could not read the CSC import queue schema.');
+            }
+            $db->setQuery($queue)->execute();
             return true;
         } catch (\Throwable $error) {
             Log::add($error->getMessage(), Log::ERROR, 'jerror');

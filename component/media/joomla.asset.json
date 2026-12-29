@@ -1,8 +1,14 @@
 {
   "$schema": "https://developer.joomla.org/schemas/json-schema/web_assets.json",
   "name": "com_csc",
-  "version": "6.3.6",
+  "version": "6.3.7",
   "assets": [
+    {
+      "name": "com_csc.import-status",
+      "type": "script",
+      "uri": "com_csc/import-status.js",
+      "attributes": {"type": "module"}
+    },
     {
       "name": "com_csc.location",
       "type": "script",

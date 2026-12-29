@@ -2,10 +2,10 @@
 <extension type="component" method="upgrade">
     <name>COM_CSC</name>
     <author>GPT for Joomla</author>
-    <creationDate>2026-12-28</creationDate>
+    <creationDate>2026-12-29</creationDate>
     <copyright>Copyright miniJOOMLA</copyright>
     <license>GNU General Public License version 2 or later</license>
-    <version>6.3.6</version>
+    <version>6.3.7</version>
     <description>COM_CSC_XML_DESCRIPTION</description>
     <namespace path="src">Gptforjoomla\Component\Csc</namespace>
     <scriptfile>install.php</scriptfile>

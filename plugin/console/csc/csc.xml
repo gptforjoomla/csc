@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="console" method="upgrade">
+    <name>PLG_CONSOLE_CSC</name>
+    <author>GPT for Joomla</author>
+    <license>GNU General Public License version 2 or later</license>
+    <version>6.3.7</version>
+    <description>PLG_CONSOLE_CSC_XML_DESCRIPTION</description>
+    <namespace path="src">Gptforjoomla\Plugin\Console\Csc</namespace>
+    <files>
+        <folder plugin="csc">services</folder>
+        <folder>src</folder>
+        <folder>language</folder>
+    </files>
+</extension>

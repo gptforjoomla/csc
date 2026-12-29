@@ -12,9 +12,11 @@ CSC 6.3 requires Joomla 6.0 or later, PHP 8.3 or later and MySQL or MariaDB as s
 
 ## Import the reference data
 
-Use the full MySQL `world.sql` or `world.sql.gz` export from an [upstream release](https://github.com/dr5hn/countries-states-cities-database/releases). Prefer the compressed file and allow its size in PHP's upload and post limits. The full import covers regions, subregions, countries, states, counties, county-state memberships, cities and postcodes. Uploaded SQL statements are treated as data. The importer accepts known scalar INSERT records, verifies their source schema and references, and merges the rows in a transaction.
+Enable **Console - CSC background import** in Joomla and set up a server cron job, for example once a minute, to run `php /path/to/joomla/cli/joomla.php csc:import` with PHP 8.3 or later. Run the command with filesystem access to the Joomla temporary directory used by the web process. For imports from GitHub, the CLI needs PHP cURL and HTTPS access to GitHub and its release asset CDN.
 
-The JSON and CSV import remains available for refreshing countries, states and cities. Upload files from the same upstream release. Fields omitted from those files keep their existing values. A complete world dump supplies the related counties and postcode records. Reference rows missing from an incoming release remain available by ID. The full import refreshes the county-state memberships of counties included in the release. Retain the upstream release tag and source notices for attribution.
+From the import page, select **Import from GitHub** to queue the latest published MySQL world export, or upload the full upstream `world.sql` or `world.sql.gz` file. Uploads are subject to PHP and web server upload limits. The worker streams the file, checks the MySQL dump footer and gzip integrity, and validates all records and their references before replacing the eight reference tables. The status shows download percentage, the number of staged rows, and each phase. A failed import keeps the previous snapshot, and local changes are stored separately from source rows.
+
+The optional JSON and CSV import still refreshes countries, states and cities. Upload files from the same upstream release. Fields omitted from those files keep their existing values. A full import replaces all reference rows and relationships, including removing rows no longer present in the release. Retain the upstream release tag and source notices for attribution.
 
 ## Edit local values
 
@@ -56,7 +58,19 @@ For a standalone Joomla form, register the location field and rule on the fields
 
 The **Featured** stars and bulk actions in the Countries, States and Cities lists record a local setting. Enable **Featured countries first**, **Featured states and provinces first** or **Featured cities first** on a CSC custom field to put featured choices at the top. Each group is sorted by name and normal publication rules apply. Standalone forms can use the corresponding attributes `featured_countries_first="1"`, `featured_states_first="1"` and `featured_cities_first="1"`.
 
-The field stores one JSON value with the country code and upstream numeric IDs. It uses zero for a missing state or city. Add `required="true"` to require a country. The hierarchy is validated on submission.
+By default, the field stores one JSON value with the country code and upstream numeric IDs. It uses zero for a missing state or city. Add `required="true"` to require a country. The hierarchy is validated on submission.
+
+### Configure the Joomla custom field
+
+Select the levels to display using one group of checkboxes: region, subregion, country, state and city. A subregion includes the region picker. A state or city includes the country picker. When both regional and country pickers are displayed, the selection filters the countries. The default displays country, state and city. If the state picker is hidden, the city picker searches the whole country and still stores the selected city's source state ID where available.
+
+Pickers are searchable. Choose a reference name, local name, both names, or the translation in the active site language. The translation uses the request locale and then its base language before falling back to the local or reference name. City lookup returns up to 100 matches per search.
+
+Region and subregion selections store source IDs under the JSON keys region and subregion. The component service offers getRegions(), getSubregions($region) and resolveRegion($region, $subregion) for other extensions. For standalone forms, the pickers attribute takes a comma-separated list such as region,subregion,country,city. The name_display attribute takes name, native, name_native or translation.
+
+Choose an ISO alpha-2 code, ISO alpha-3 code, three-digit ISO numeric code or CSC ID for the stored country identifier. The default continues to store values such as `{"country":"IR","state":3908,"city":134631}`. In JSON, a country ID is a number and a numeric ISO code is a string so that leading zeros survive. Country-only fields can also store a single identifier. Choose a scalar format before collecting values because the field setting determines how a scalar is interpreted. JSON values carry enough information to identify their country format.
+
+A Joomla extension can use `getLocations()->countryIdentifiers($value, $format)` to read all identifiers for a country. Accepted formats are `iso2`, `iso3`, `numeric_code` and `id`. Use `getLocations()->readValue($value, $scalarFormat)` to normalize a stored field value to the two-letter country code with the state and city IDs. Omit the second argument for JSON. Use `resolve($country, $state, $city)` to look up the labels and verify that the location is available.
 
 ## Build and legacy releases
 

@@ -13,10 +13,10 @@ final class WorldImporter
     private const REFERENCES = [
         'subregions' => ['region_id' => 'regions'],
         'countries' => ['region_id' => 'regions', 'subregion_id' => 'subregions'],
-        'states' => ['country_id' => 'countries'],
+        'states' => ['country_id' => 'countries', 'parent_id' => 'states'],
         'counties' => ['country_id' => 'countries', 'parent_id' => 'counties', 'state_id' => 'states'],
         'county_states' => ['county_id' => 'counties', 'state_id' => 'states'],
-        'cities' => ['county_id' => 'counties', 'state_id' => 'states', 'country_id' => 'countries'],
+        'cities' => ['county_id' => 'counties', 'state_id' => 'states', 'country_id' => 'countries', 'parent_id' => 'cities'],
         'postcodes' => ['city_id' => 'cities', 'country_id' => 'countries', 'state_id' => 'states'],
     ];
 
@@ -24,46 +24,62 @@ final class WorldImporter
     {
     }
 
-    /** Import all eight source tables, retaining existing IDs and independently stored local overrides. */
-    public function import(string $path): void
+    /**
+     * Replace the reference snapshot in one InnoDB transaction and preserve local overrides.
+     *
+     * @param string $path Local plain or gzipped MySQL export.
+     * @param callable(string, int): void $progress Reports phases and staged rows outside the transaction.
+     * @param callable(int): void $applied Records success using the same database transaction.
+     * @throws \Throwable If the export cannot be read, validated, or applied.
+     */
+    public function import(string $path, callable $progress, callable $applied): void
     {
         $db = $this->db;
         $lockName = "SHA2(CONCAT(DATABASE(), ':csc:', " . $db->quote($db->getPrefix()) . '), 256)';
-        $locked = (int) $db->setQuery('SELECT GET_LOCK(' . $lockName . ', 10)')->loadResult() === 1;
-        if (!$locked) {
+        if ((int) $db->setQuery('SELECT GET_LOCK(' . $lockName . ', 10)')->loadResult() !== 1) {
             throw new \RuntimeException('Another CSC import is in progress.');
         }
 
         $staged = [];
-        $checks = (int) $db->setQuery('SELECT @@SESSION.foreign_key_checks')->loadResult();
-        $zone = (string) $db->setQuery('SELECT @@SESSION.time_zone')->loadResult();
+        $session = [];
         try {
+            $session = $db->setQuery('SELECT @@SESSION.foreign_key_checks AS checks, @@SESSION.time_zone AS zone,'
+                . ' @@SESSION.sql_mode AS mode, @@SESSION.max_allowed_packet AS packet')->loadAssoc();
+            $this->assertReplaceableTables();
             $this->execute("SET SESSION time_zone = '+00:00'");
+            // Strict mode rejects out-of-range values and oversized text instead of coercing them.
+            $modes = array_unique([...explode(',', $session['mode']), 'STRICT_ALL_TABLES', 'NO_AUTO_VALUE_ON_ZERO']);
+            $this->execute('SET SESSION sql_mode = ' . $db->quote(implode(',', array_filter($modes))));
             foreach (array_keys(Datasets::FIELDS) as $kind) {
-                $this->execute('CREATE TEMPORARY TABLE ' . $db->quoteName('csc_world_' . $kind)
-                    . ' LIKE ' . $db->quoteName(Datasets::table($kind)));
+                $table = $db->quoteName(Datasets::table($kind));
+                $stage = $db->quoteName('csc_world_' . $kind);
+                $this->execute('CREATE TEMPORARY TABLE ' . $stage . ' LIKE ' . $table);
                 $staged[] = $kind;
+                // Staging needs primary and unique keys for validation. Keep other indexes only on the live tables.
+                $indexes = $db->setQuery('SHOW INDEX FROM ' . $table . ' WHERE Non_unique = 1')->loadAssocList('Key_name');
+                if ($indexes !== []) {
+                    $drops = array_map(fn (string $name): string => 'DROP INDEX ' . $db->quoteName($name), array_keys($indexes));
+                    $this->execute('ALTER TABLE ' . $stage . ' ' . implode(', ', $drops));
+                }
             }
-            $this->load($path);
+            $rows = $this->load($path, min(1048576, (int) $session['packet'] - 4096), $progress);
+            $progress('validating', $rows);
             $this->validate();
 
-            // Counties can reference another county whose row arrives later in the same snapshot.
-            // Every foreign-key target was checked in staging, including those self-references.
+            $progress('applying', $rows);
+            // The complete snapshot was checked in staging, including forward references.
             $this->execute('SET SESSION foreign_key_checks = 0');
             $db->transactionStart();
             try {
-                foreach (Datasets::FIELDS as $kind => $fields) {
-                    $columns = $db->quoteName(array_keys($fields));
-                    $update = array_diff(array_keys($fields), Datasets::keys($kind));
-                    if ($kind === 'county_states') {
-                        $this->execute('DELETE FROM #__csc_county_states WHERE county_id IN (SELECT id FROM csc_world_counties)');
-                        $update = ['state_id'];
-                    }
-                    $updates = array_map(fn (string $field): string => $db->quoteName($field) . ' = VALUES(' . $db->quoteName($field) . ')', $update);
-                    $this->execute('INSERT INTO ' . $db->quoteName(Datasets::table($kind)) . ' (' . implode(', ', $columns)
-                        . ') SELECT ' . implode(', ', $columns) . ' FROM ' . $db->quoteName('csc_world_' . $kind)
-                        . ' ON DUPLICATE KEY UPDATE ' . implode(', ', $updates));
+                foreach (array_reverse($staged) as $kind) {
+                    $this->execute('DELETE FROM ' . $db->quoteName(Datasets::table($kind)));
                 }
+                foreach (Datasets::FIELDS as $kind => $fields) {
+                    $columns = implode(', ', $db->quoteName(array_keys($fields)));
+                    $this->execute('INSERT INTO ' . $db->quoteName(Datasets::table($kind)) . ' (' . $columns
+                        . ') SELECT ' . $columns . ' FROM ' . $db->quoteName('csc_world_' . $kind));
+                }
+                $applied($rows);
                 $db->transactionCommit();
             } catch (\Throwable $error) {
                 $db->transactionRollback();
@@ -71,8 +87,11 @@ final class WorldImporter
             }
         } finally {
             try {
-                $this->execute('SET SESSION foreign_key_checks = ' . $checks);
-                $this->execute('SET SESSION time_zone = ' . $db->quote($zone));
+                if ($session) {
+                    $this->execute('SET SESSION foreign_key_checks = ' . (int) $session['checks']
+                        . ', SESSION time_zone = ' . $db->quote($session['zone'])
+                        . ', SESSION sql_mode = ' . $db->quote($session['mode']));
+                }
                 foreach ($staged as $kind) {
                     $this->execute('DROP TEMPORARY TABLE IF EXISTS ' . $db->quoteName('csc_world_' . $kind));
                 }
@@ -82,14 +101,51 @@ final class WorldImporter
         }
     }
 
-    private function load(string $path): void
+    /**
+     * Check transaction support and protect database-level references owned by other extensions.
+     *
+     * @throws \RuntimeException If the reference tables cannot be replaced atomically.
+     */
+    private function assertReplaceableTables(): void
+    {
+        $db = $this->db;
+        $tables = array_map(fn (string $kind): string => $db->quote($db->replacePrefix(Datasets::table($kind))), array_keys(Datasets::FIELDS));
+        $names = implode(', ', $tables);
+        $guarded = $names . ', ' . $db->quote($db->replacePrefix(ImportQueue::TABLE));
+        $engineCount = (int) $db->setQuery('SELECT COUNT(*) FROM information_schema.TABLES'
+            . ' WHERE TABLE_SCHEMA = DATABASE() AND ENGINE = ' . $db->quote('InnoDB')
+            . ' AND TABLE_NAME IN (' . $guarded . ')')->loadResult();
+        if ($engineCount !== count($tables) + 1) {
+            throw new \RuntimeException('CSC reference and queue tables must use InnoDB for an atomic import.');
+        }
+        $external = $db->setQuery('SELECT TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE'
+            . ' WHERE REFERENCED_TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IN (' . $names . ')'
+            . ' AND (TABLE_SCHEMA <> DATABASE() OR TABLE_NAME NOT IN (' . $names . ')) LIMIT 1')->loadResult();
+        if ($external !== null) {
+            throw new \RuntimeException('An external database foreign key references the CSC catalogue: ' . $external);
+        }
+    }
+
+    /**
+     * Stream validated rows into database-sized batches, keeping memory bounded.
+     *
+     * @param string $path Local export.
+     * @param int $batchBytes Maximum size of accumulated tuples before flushing.
+     * @param callable(string, int): void $progress Reports staged rows periodically.
+     * @return int Number of source rows.
+     * @throws \Throwable If the file is incomplete or a batch cannot be inserted.
+     */
+    private function load(string $path, int $batchBytes, callable $progress): int
     {
         $db = $this->db;
         $counts = array_fill_keys(array_keys(Datasets::FIELDS), 0);
         $rows = [];
         $size = 0;
         $prefix = '';
-        $seen = [];
+        $targets = [];
+        $total = 0;
+        $lastUpdate = microtime(true);
+        $progress('staging', 0);
         $reader = new WorldDumpReader();
 
         foreach ($reader->read($path) as [$kind, $columns, $tuple]) {
@@ -97,16 +153,21 @@ final class WorldImporter
                 throw new \InvalidArgumentException('The world SQL dump exceeds the supported row count.');
             }
             $signature = $kind . ':' . implode(',', $columns);
-            $target = $seen[$signature] ??= 'INSERT INTO ' . $db->quoteName('csc_world_' . $kind)
+            $target = $targets[$signature] ??= 'INSERT INTO ' . $db->quoteName('csc_world_' . $kind)
                 . ' (' . implode(', ', $db->quoteName($columns)) . ') VALUES ';
-            if ($rows && ($target !== $prefix || $size + strlen($tuple) > 524288)) {
+            $bytes = strlen($tuple) + 1;
+            if ($rows && ($target !== $prefix || $size + $bytes > $batchBytes)) {
                 $this->execute($prefix . implode(',', $rows));
                 $rows = [];
                 $size = 0;
             }
             $prefix = $target;
             $rows[] = $tuple;
-            $size += strlen($tuple);
+            $size += $bytes;
+            if (++$total % 4096 === 0 && microtime(true) - $lastUpdate >= 1.0) {
+                $progress('staging', $total - count($rows));
+                $lastUpdate = microtime(true);
+            }
         }
 
         if ($rows) {
@@ -119,6 +180,8 @@ final class WorldImporter
                 throw new \InvalidArgumentException('The world SQL dump is missing ' . $kind . ' data.');
             }
         }
+
+        return $total;
     }
 
     private function validate(): void
@@ -131,17 +194,10 @@ final class WorldImporter
                 $column = $db->quoteName('a.' . $field);
                 $missing = $db->setQuery('SELECT 1 FROM ' . $child . ' LEFT JOIN ' . $reference
                     . ' ON b.id = ' . $column . ' WHERE ' . $column . ' IS NOT NULL AND b.id IS NULL LIMIT 1')->loadResult();
-                if ($missing) {
+                if ($missing !== null) {
                     throw new \InvalidArgumentException('The world SQL dump has an invalid ' . $kind . '.' . $field . ' reference.');
                 }
             }
-        }
-
-        $conflict = $db->setQuery('SELECT n.id FROM csc_world_countries n JOIN #__csc_countries o'
-            . ' ON n.id = o.id OR (n.iso2 IS NOT NULL AND n.iso2 = o.iso2)'
-            . ' WHERE n.id <> o.id OR NOT (n.iso2 <=> o.iso2) LIMIT 1')->loadResult();
-        if ($conflict !== null) {
-            throw new \InvalidArgumentException('The imported country code conflicts with existing ID ' . $conflict . '.');
         }
     }
 

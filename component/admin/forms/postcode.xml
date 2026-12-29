@@ -6,7 +6,9 @@
     <fieldset name="identity" label="COM_CSC_FIELDSET_IDENTITY">
         <field name="code" type="text" class="csc-ltr" label="COM_CSC_CODE" description="COM_CSC_CODE_DESC" readonly="true" filter="unset" />
         <field name="locality_name" type="text" label="COM_CSC_LOCALITY_NAME" description="COM_CSC_LOCALITY_NAME_DESC" maxlength="255" />
-        <field name="type" type="text" label="COM_CSC_TYPE" description="COM_CSC_TYPE_DESC" maxlength="32" />
+        <field name="type" type="csctype" dataset="postcodes" label="COM_CSC_POSTCODE_TYPE" description="COM_CSC_POSTCODE_TYPE_DESC" filter="raw">
+            <option value="">JNONE</option>
+        </field>
     </fieldset>
     <fieldset name="geography" label="COM_CSC_FIELDSET_GEOGRAPHY">
         <field name="country_id" type="text" class="csc-ltr" label="COM_CSC_COUNTRY_ID" description="COM_CSC_COUNTRY_ID_DESC" readonly="true" filter="unset" />

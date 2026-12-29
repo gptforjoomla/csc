@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gptforjoomla\Component\Csc\Administrator\Service;
 
+use Joomla\CMS\Language\Text;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
 
@@ -109,12 +110,21 @@ final class Overrides
                     throw new \InvalidArgumentException('A required CSC field is empty.');
                 }
 
+                // Allow the existing local or source type even if it is outside the current list.
                 if (array_key_exists($field, $existing) && $local === $existing[$field]) {
                     continue;
                 }
                 if ($local === $upstream) {
                     $this->delete($kind, $key, $field);
                     continue;
+                }
+
+                if ($field === 'type' && $local !== null && !in_array(
+                    $local,
+                    GeographicTypes::values($db, $kind, (int) ($source['country_id'] ?? 0), (string) ($source['country_code'] ?? '')),
+                    true
+                )) {
+                    throw new \InvalidArgumentException(Text::_('COM_CSC_TYPE_INVALID'));
                 }
 
                 $arguments = [$db->quote($kind), $db->quote($key), $db->quote($field), $local === null ? 'NULL' : $db->quote($local), $userId];

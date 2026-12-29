@@ -6,11 +6,12 @@ namespace Gptforjoomla\Component\Csc\Administrator\Controller;
 
 use Gptforjoomla\Component\Csc\Administrator\Service\Datasets;
 use Gptforjoomla\Component\Csc\Administrator\Service\Importer;
-use Gptforjoomla\Component\Csc\Administrator\Service\WorldImporter;
+use Gptforjoomla\Component\Csc\Administrator\Service\ImportQueue;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\Controller\BaseController;
+use Joomla\CMS\Response\JsonResponse;
 use Joomla\CMS\Router\Route;
 use Joomla\Database\DatabaseInterface;
 
@@ -18,46 +19,26 @@ use Joomla\Database\DatabaseInterface;
 
 final class ImportController extends BaseController
 {
+    /** Import the optional three-file refresh through its existing entry point. */
     public function run(): void
-    {
-        $this->process(static function (DatabaseInterface $db, array $files): void {
-            (new Importer($db))->import($files);
-        }, array_keys(Datasets::ALL));
-    }
-
-    public function world(): void
-    {
-        $this->process(static function (DatabaseInterface $db, array $files): void {
-            if (function_exists('set_time_limit')) {
-                set_time_limit(600);
-            }
-            (new WorldImporter($db))->import($files['world']);
-        }, ['world']);
-    }
-
-    private function process(callable $import, array $required): void
     {
         if (!$this->checkToken()) {
             return;
         }
-        if (!$this->app->getIdentity()->authorise('core.admin', 'com_csc')) {
-            throw new \RuntimeException(Text::_('JERROR_ALERTNOAUTHOR'), 403);
-        }
-
+        $this->assertAdmin();
         $url = Route::_('index.php?option=com_csc&view=import', false);
         $files = [];
-        foreach ($required as $kind) {
+        foreach (array_keys(Datasets::ALL) as $kind) {
             $file = $this->input->files->get($kind, [], 'array');
             if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
-                $key = $required === ['world'] ? 'COM_CSC_WORLD_REQUIRED' : 'COM_CSC_IMPORT_FILES_REQUIRED';
-                $this->setRedirect($url, Text::_($key), 'error');
+                $this->setRedirect($url, Text::_('COM_CSC_IMPORT_FILES_REQUIRED'), 'error');
                 return;
             }
             $files[$kind] = $file['tmp_name'];
         }
 
         try {
-            $import(Factory::getContainer()->get(DatabaseInterface::class), $files);
+            (new Importer(Factory::getContainer()->get(DatabaseInterface::class)))->import($files);
             $this->setRedirect($url, Text::_('COM_CSC_IMPORT_SUCCESS'));
         } catch (\InvalidArgumentException $error) {
             $this->setRedirect($url, Text::_('COM_CSC_IMPORT_INVALID') . ' ' . $error->getMessage(), 'error');
@@ -66,5 +47,68 @@ final class ImportController extends BaseController
             Log::add($error->getMessage(), Log::ERROR, 'com_csc');
             $this->setRedirect($url, Text::_('COM_CSC_IMPORT_FAILED'), 'error');
         }
+    }
+
+    /** Queue a local MySQL export and return without parsing the dump. */
+    public function world(): void
+    {
+        $this->enqueue(false);
+    }
+
+    /** Queue the official GitHub export for download and import by the CLI worker. */
+    public function github(): void
+    {
+        $this->enqueue(true);
+    }
+
+    /** Return the current phase and counters to the administrator's import status panel. */
+    public function status(): void
+    {
+        $this->assertAdmin();
+        $this->app->setHeader('Content-Type', 'application/json; charset=utf-8', true);
+        $this->app->setHeader('Cache-Control', 'no-store', true);
+        $this->app->sendHeaders();
+        echo new JsonResponse($this->queue()->status(true));
+        $this->app->close();
+    }
+
+    private function enqueue(bool $github): void
+    {
+        if (!$this->checkToken()) {
+            return;
+        }
+        $this->assertAdmin();
+        $url = Route::_('index.php?option=com_csc&view=import', false);
+        $upload = null;
+        if (!$github) {
+            $file = $this->input->files->get('world', [], 'array');
+            if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+                $this->setRedirect($url, Text::_('COM_CSC_WORLD_REQUIRED'), 'error');
+                return;
+            }
+            $upload = $file['tmp_name'];
+        }
+
+        try {
+            $queue = $this->queue();
+            $queue->enqueue($upload);
+            $this->setRedirect($url, Text::_('COM_CSC_IMPORT_QUEUED'));
+        } catch (\Throwable $error) {
+            Log::addLogger(['text_file' => 'com_csc.php'], Log::ERROR, ['com_csc']);
+            Log::add($error->getMessage(), Log::ERROR, 'com_csc');
+            $this->setRedirect($url, Text::_('COM_CSC_IMPORT_QUEUE_FAILED'), 'error');
+        }
+    }
+
+    private function assertAdmin(): void
+    {
+        if (!$this->app->getIdentity()->authorise('core.admin', 'com_csc')) {
+            throw new \RuntimeException(Text::_('JERROR_ALERTNOAUTHOR'), 403);
+        }
+    }
+
+    private function queue(): ImportQueue
+    {
+        return new ImportQueue(Factory::getContainer()->get(DatabaseInterface::class), (string) $this->app->get('tmp_path'));
     }
 }

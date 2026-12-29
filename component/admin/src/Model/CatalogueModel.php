@@ -63,7 +63,9 @@ abstract class CatalogueModel extends ListModel
             $value = $this->state->get('filter.' . $field);
             $ids = Datasets::filterIds($value);
             if ($field === 'state_id' && $ids !== []) {
-                $ids = $this->filterStatesByCountry($ids, $filters['country_id'] ?? []);
+                $ids = $this->filterChildIds('states', 'country_id', $ids, $filters['country_id'] ?? []);
+            } elseif ($field === 'subregion_id' && $ids !== [] && !empty($filters['region_id'])) {
+                $ids = $this->filterChildIds('subregions', 'region_id', $ids, $filters['region_id']);
             }
 
             $this->setState('filter.' . $field, $ids);
@@ -72,30 +74,32 @@ abstract class CatalogueModel extends ListModel
             }
         }
 
-        // Bind the normalized selections to Search Tools and discard states from deselected countries.
+        // Bind Search Tools to the normalized selections after removing unavailable child options.
         if ($filters !== $saved) {
             $app->setUserState($key, $filters);
         }
     }
 
     /**
-     * Retain selected states that belong to one of the selected countries.
+     * Retain selected child options that belong to one of the selected parent records.
      *
-     * @param list<int> $states Selected state IDs.
-     * @param list<int> $countries Selected country IDs.
-     * @return list<int> State IDs still available in the filter.
+     * @param string $kind The child dataset.
+     * @param string $parentField The column holding the parent ID.
+     * @param list<int> $ids Selected child IDs.
+     * @param list<int> $parents Selected parent IDs.
+     * @return list<int> Child IDs still available in the filter.
      */
-    private function filterStatesByCountry(array $states, array $countries): array
+    private function filterChildIds(string $kind, string $parentField, array $ids, array $parents): array
     {
-        if ($countries === []) {
+        if ($parents === []) {
             return [];
         }
 
         $db = $this->getDatabase();
         $query = $db->getQuery(true)->select($db->quoteName('id'))
-            ->from($db->quoteName(Datasets::table('states')))
-            ->whereIn($db->quoteName('id'), $states, ParameterType::INTEGER)
-            ->whereIn($db->quoteName('country_id'), $countries, ParameterType::INTEGER);
+            ->from($db->quoteName(Datasets::table($kind)))
+            ->whereIn($db->quoteName('id'), $ids, ParameterType::INTEGER)
+            ->whereIn($db->quoteName($parentField), $parents, ParameterType::INTEGER);
 
         return Datasets::filterIds($db->setQuery($query)->loadColumn());
     }

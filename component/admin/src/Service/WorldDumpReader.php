@@ -11,8 +11,12 @@ final class WorldDumpReader
     /** Yield validated scalar tuples from an unmodified Countries States Cities MySQL dump. */
     public function read(string $path): \Generator
     {
-        $magic = file_get_contents($path, false, null, 0, 2);
-        $stream = fopen($magic === "\x1f\x8b" ? 'compress.zlib://' . $path : $path, 'rb');
+        $compressed = file_get_contents($path, false, null, 0, 2) === "\x1f\x8b";
+        $trailer = $compressed ? file_get_contents($path, false, null, -8, 8) : null;
+        $crc = $compressed ? hash_init('crc32b') : null;
+        $bytes = 0;
+        $complete = false;
+        $stream = fopen($compressed ? 'compress.zlib://' . $path : $path, 'rb');
         if (!$stream) {
             throw new \InvalidArgumentException('Cannot open the world SQL dump.');
         }
@@ -23,6 +27,18 @@ final class WorldDumpReader
                 ++$number;
                 if (strlen($line) >= 4194304 && !str_ends_with($line, "\n")) {
                     throw new \InvalidArgumentException('An SQL dump line exceeds 4 MiB.');
+                }
+
+                if ($crc !== null) {
+                    hash_update($crc, $line);
+                    $bytes += strlen($line);
+                }
+
+                if ($complete && trim($line) !== '') {
+                    throw new \InvalidArgumentException('Unexpected data after the MySQL dump footer.');
+                }
+                if (str_starts_with($line, '-- Dump completed on ')) {
+                    $complete = true;
                 }
 
                 // Dump directives, DDL and session statements are never sent to the database.
@@ -71,8 +87,11 @@ final class WorldDumpReader
                 }
             }
 
-            if (!feof($stream)) {
+            if (!feof($stream) || !$complete) {
                 throw new \InvalidArgumentException('Could not read the entire world SQL dump.');
+            }
+            if ($crc !== null && pack('V2', hexdec(hash_final($crc)), $bytes & 0xffffffff) !== $trailer) {
+                throw new \InvalidArgumentException('The gzip archive is incomplete or its checksum is invalid.');
             }
         } finally {
             fclose($stream);

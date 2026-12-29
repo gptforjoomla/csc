@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gptforjoomla\Component\Csc\Administrator\Model;
 
 use Gptforjoomla\Component\Csc\Administrator\Service\Datasets;
+use Gptforjoomla\Component\Csc\Administrator\Service\GeographicTypes;
 use Gptforjoomla\Component\Csc\Administrator\Service\Overrides;
 use Gptforjoomla\Component\Csc\Administrator\Table\CatalogueTable;
 use Joomla\CMS\Factory;
@@ -78,6 +79,24 @@ abstract class CatalogueItemModel extends AdminModel
     {
         $app = Factory::getApplication();
         $data = $app->getUserState('com_csc.edit.' . $this->getName() . '.data', []);
+        if ($data && isset(Datasets::FIELDS[static::KIND]['type'])) {
+            // Recover read-only country fields removed by form filtering after a failed save.
+            $item = $this->getItem();
+            $data['country_id'] = $item->country_id;
+            $data['country_code'] = $item->country_code;
+            $submitted = $data['type'] ?? $item->type;
+
+            if ($submitted !== '' && $submitted !== $item->type && !in_array(
+                $submitted,
+                GeographicTypes::values($this->getDatabase(), static::KIND, (int) $item->country_id, (string) $item->country_code),
+                true
+            )) {
+                // A failed submission must not appear as a saved legacy option.
+                $submitted = $item->type;
+            }
+            $data['type'] = $submitted;
+        }
+
         $data = (object) ($data ?: $this->getItem());
         $this->preprocessData('com_csc.' . $this->getName(), $data);
 
