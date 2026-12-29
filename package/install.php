@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Joomla\CMS\Installer\InstallerScriptInterface;
 use Joomla\CMS\Installer\InstallerScriptTrait;
+use Joomla\CMS\Language\Text;
 
 \defined('_JEXEC') || die;
 
@@ -12,7 +13,9 @@ if (!trait_exists(InstallerScriptTrait::class)) {
     {
         public function preflight($type, $adapter)
         {
-            throw new \RuntimeException('CSC 6 requires Joomla 6 and PHP 8.3 or later.');
+            $key = 'PKG_CSC_INSTALL_REQUIREMENTS';
+            $message = class_exists(Text::class) ? Text::_($key) : $key;
+            throw new \RuntimeException($message === $key ? 'CSC 6 requires Joomla 6 and PHP 8.3 or later.' : $message);
         }
     }
 

@@ -20,7 +20,7 @@ The JSON and CSV import remains available for refreshing countries, states and c
 
 The administration menu lists regions, subregions, countries, states, counties, cities, and postcodes in geographic order. County details show state memberships. Postal code search uses a code prefix and supports country, state, and city filters.
 
-The administrator lists and forms display local values where configured. The Local Changes screen shows the reference value, current local value, user, and time for each change. Select a record name to open its edit form when you have edit access. Use the status icon or the **Actions** menu to publish or unpublish records from the list. Select fields in **Restore reference values** and save to remove their local changes. IDs, relationship columns, and geographic codes are managed by the source.
+The administrator lists and forms display local values where configured. The Local Changes screen shows the reference value, current local value, user, and time for each change. Select a record name to open its edit form when you have edit access. The forms group fields by subject in Joomla tabs. Use **Toggle Inline Help** for field descriptions. Use the status icon or the **Actions** menu to publish or unpublish records from the list. Select fields in **Restore reference values** and save to remove their local changes. IDs, relationship columns, and geographic codes are managed by the source.
 
 The reference tables mirror the columns in the MySQL world export. `#__csc_overrides` stores each local value by dataset, record key, and field, with the editing user and timestamp. Joomla publication status is stored as a local override with the field name `state`. The normal value is published. An unpublished geographic parent hides its descendants in site lookups without changing their individual settings. A multi-state county is available when at least one linked state is available. Imports preserve local edits and publication settings.
 
@@ -53,6 +53,8 @@ For a standalone Joomla form, register the location field and rule on the fields
     <field name="location" type="csclocation" label="Location" filter="raw" validate="csclocation" />
 </fieldset>
 ```
+
+The **Featured** stars and bulk actions in the Countries, States and Cities lists record a local setting. Enable **Featured countries first**, **Featured states and provinces first** or **Featured cities first** on a CSC custom field to put featured choices at the top. Each group is sorted by name and normal publication rules apply. Standalone forms can use the corresponding attributes `featured_countries_first="1"`, `featured_states_first="1"` and `featured_cities_first="1"`.
 
 The field stores one JSON value with the country code and upstream numeric IDs. It uses zero for a missing state or city. Add `required="true"` to require a country. The hierarchy is validated on submission.
 

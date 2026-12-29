@@ -11,6 +11,8 @@ use Joomla\Database\ParameterType;
 
 final class Overrides
 {
+    public const FLAG_DEFAULTS = ['state' => 1, 'featured' => 0];
+
     public function __construct(private readonly DatabaseInterface $db)
     {
     }
@@ -45,8 +47,8 @@ final class Overrides
         );
 
         $value = $db->quoteName($local . '.value');
-        if ($field === 'state') {
-            return 'COALESCE(CAST(' . $value . ' AS UNSIGNED), 1)';
+        if (isset(self::FLAG_DEFAULTS[$field])) {
+            return 'COALESCE(CAST(' . $value . ' AS UNSIGNED), ' . self::FLAG_DEFAULTS[$field] . ')';
         }
 
         return 'CASE WHEN ' . $db->quoteName($local . '.record_key') . ' IS NULL THEN '
@@ -135,6 +137,42 @@ final class Overrides
      */
     public function setPublication(string $kind, array $ids, bool $published, int $userId): int
     {
+        return $this->setFlag($kind, $ids, 'state', $published, $userId);
+    }
+
+    /**
+     * Mark selected countries, states or cities as featured, or return them to their default order.
+     *
+     * @param string $kind Catalogue dataset.
+     * @param array $ids Selected record identifiers.
+     * @param bool $featured Whether to mark the records as featured.
+     * @param int $userId Administrator making the change.
+     * @return int Number of selected records that exist in the source catalogue.
+     * @throws \InvalidArgumentException If the dataset does not support featured records.
+     * @throws \Throwable If the database cannot apply the changes.
+     */
+    public function setFeatured(string $kind, array $ids, bool $featured, int $userId): int
+    {
+        if (!self::supports($kind, 'featured')) {
+            throw new \InvalidArgumentException('This CSC dataset does not support featured records.');
+        }
+
+        return $this->setFlag($kind, $ids, 'featured', $featured, $userId);
+    }
+
+    /**
+     * Apply a local boolean flag and remove overrides that match its default value.
+     *
+     * @param string $kind Catalogue dataset.
+     * @param array $ids Selected record identifiers.
+     * @param string $field Local flag name.
+     * @param bool $enabled New value.
+     * @param int $userId Administrator making the change.
+     * @return int Number of selected records that exist in the source catalogue.
+     * @throws \Throwable If the database cannot apply the changes.
+     */
+    private function setFlag(string $kind, array $ids, string $field, bool $enabled, int $userId): int
+    {
         $ids = array_unique(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0));
         if (!$ids) {
             return 0;
@@ -149,25 +187,27 @@ final class Overrides
             $keys = $db->setQuery('SELECT id FROM ' . $source . ' WHERE id IN (' . implode(', ', $ids)
                 . ') ORDER BY id FOR UPDATE')->loadColumn();
 
-            if ($keys && $published) {
+            $flag = $db->quote($field);
+            if ($keys && (int) $enabled === self::FLAG_DEFAULTS[$field]) {
                 $query = $db->getQuery(true)->delete($table)
                     ->where($db->quoteName('dataset') . ' = :dataset')
-                    ->where($db->quoteName('field') . ' = ' . $db->quote('state'))
+                    ->where($db->quoteName('field') . ' = ' . $flag)
                     ->whereIn($db->quoteName('record_key'), array_map('strval', $keys), ParameterType::STRING)
                     ->bind(':dataset', $kind);
                 $db->setQuery($query)->execute();
             } elseif ($keys) {
                 $dataset = $db->quote($kind);
+                $value = $db->quote((string) (int) $enabled);
                 $rows = [];
                 foreach ($keys as $key) {
-                    $rows[] = '(' . $dataset . ', ' . $db->quote((string) $key) . ", 'state', '0', " . $userId . ', UTC_TIMESTAMP())';
+                    $rows[] = '(' . implode(', ', [$dataset, $db->quote((string) $key), $flag, $value, $userId, 'UTC_TIMESTAMP()']) . ')';
                 }
 
-                // Repeated unpublish actions preserve the existing attribution and timestamp.
+                // Repeated actions preserve the existing attribution and timestamp.
                 $db->setQuery('INSERT INTO ' . $table
                     . ' (dataset, record_key, field, value, modified_by, modified_at) VALUES ' . implode(', ', $rows)
-                    . " ON DUPLICATE KEY UPDATE modified_by = IF(value = '0', modified_by, VALUES(modified_by)),"
-                    . " modified_at = IF(value = '0', modified_at, VALUES(modified_at)), value = '0'")->execute();
+                    . ' ON DUPLICATE KEY UPDATE modified_by = IF(value = VALUES(value), modified_by, VALUES(modified_by)),'
+                    . ' modified_at = IF(value = VALUES(value), modified_at, VALUES(modified_at)), value = VALUES(value)')->execute();
             }
 
             $db->transactionCommit();
@@ -182,7 +222,9 @@ final class Overrides
     public static function supports(string $kind, string $field): bool
     {
         return isset(Datasets::ITEM[$kind])
-            && ($field === 'state' || in_array($field, Datasets::EDITABLE[$kind], true));
+            && ($field === 'state'
+                || ($field === 'featured' && in_array($kind, Datasets::FEATURED, true))
+                || in_array($field, Datasets::EDITABLE[$kind], true));
     }
 
     /** Remove one local value so the reference value is used again. */

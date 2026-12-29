@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form addfieldprefix="Gptforjoomla\Component\Csc\Administrator\Field">
     <fields name="filter">
-        <field name="search" type="text" label="JSEARCH_FILTER" hint="JSEARCH_FILTER" />
+        <field name="search" type="text" label="JSEARCH_FILTER" hint="COM_CSC_SEARCH_COUNTRIES" description="COM_CSC_SEARCH_COUNTRIES_DESC" />
         <field name="published" type="list" label="JSTATUS" onchange="this.form.submit()">
             <option value="">JOPTION_SELECT_PUBLISHED</option>
             <option value="1">JPUBLISHED</option>
             <option value="0">JUNPUBLISHED</option>
+        </field>
+        <field name="featured" type="list" label="JFEATURED" onchange="this.form.submit()">
+            <option value="">JOPTION_SELECT_FEATURED</option>
+            <option value="1">JFEATURED</option>
+            <option value="0">JUNFEATURED</option>
         </field>
     </fields>
     <fields name="list">
@@ -14,6 +19,8 @@
             <option value="a.name DESC">JGLOBAL_NAME_DESC</option>
             <option value="a.state ASC">JSTATUS_ASC</option>
             <option value="a.state DESC">JSTATUS_DESC</option>
+            <option value="a.featured ASC">JFEATURED_ASC</option>
+            <option value="a.featured DESC">JFEATURED_DESC</option>
             <option value="a.id ASC">JGRID_HEADING_ID_ASC</option>
             <option value="a.id DESC">JGRID_HEADING_ID_DESC</option>
         </field>

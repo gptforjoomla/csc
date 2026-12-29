@@ -20,6 +20,10 @@ abstract class CatalogueModel extends ListModel
     public function __construct($config = [], ?MVCFactoryInterface $factory = null)
     {
         $config['filter_fields'] = ['a.name', 'a.id', 'a.native', 'a.state', 'published', 'country_id', 'state_id', 'city'];
+        if (in_array(static::KIND, Datasets::FEATURED, true)) {
+            $config['filter_fields'][] = 'a.featured';
+            $config['filter_fields'][] = 'featured';
+        }
         parent::__construct($config, $factory);
     }
 
@@ -30,7 +34,7 @@ abstract class CatalogueModel extends ListModel
 
     protected function getStoreId($id = ''): string
     {
-        foreach (['search', 'published', 'country_id', 'state_id', 'city'] as $name) {
+        foreach (['search', 'published', 'featured', 'country_id', 'state_id', 'city'] as $name) {
             $id .= ':' . $this->getState('filter.' . $name);
         }
 
@@ -138,6 +142,17 @@ abstract class CatalogueModel extends ListModel
         $order = (string) $this->getState('list.ordering', 'a.name');
         $direction = strtoupper((string) $this->getState('list.direction')) === 'DESC' ? 'DESC' : 'ASC';
         $sort = ['a.name' => $name, 'a.native' => $native, 'a.state' => 'effective_state', 'a.id' => 'a.id'];
+        if (in_array($kind, Datasets::FEATURED, true)) {
+            $featured = Overrides::column($db, $query, $kind, 'a', 'featured');
+            $query->select($featured . ' AS featured');
+            $sort['a.featured'] = 'featured';
+
+            $featuredFilter = $this->getState('filter.featured');
+            if (in_array((string) $featuredFilter, ['0', '1'], true)) {
+                $featuredFilter = (int) $featuredFilter;
+                $query->where($featured . ' = :featured')->bind(':featured', $featuredFilter, ParameterType::INTEGER);
+            }
+        }
         $query->order(($sort[$order] ?? $name) . ' ' . $direction)->order('a.id ASC');
 
         return $query;

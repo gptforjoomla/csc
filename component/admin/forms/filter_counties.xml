@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form addfieldprefix="Gptforjoomla\Component\Csc\Administrator\Field">
     <fields name="filter">
-        <field name="search" type="text" label="JSEARCH_FILTER" hint="JSEARCH_FILTER" />
+        <field name="search" type="text" label="JSEARCH_FILTER" hint="COM_CSC_SEARCH_NAMES" description="COM_CSC_SEARCH_NAMES_DESC" />
         <field name="published" type="list" label="JSTATUS" onchange="this.form.submit()">
             <option value="">JOPTION_SELECT_PUBLISHED</option>
             <option value="1">JPUBLISHED</option>
             <option value="0">JUNPUBLISHED</option>
         </field>
-        <field name="country_id" type="sql" label="COM_CSC_COUNTRY" onchange="this.form.submit()"
+        <field name="country_id" type="sql" label="COM_CSC_COUNTRY" key_field="value" value_field="text" onchange="this.form.submit()"
             query="SELECT id AS value, name AS text FROM #__csc_countries ORDER BY name, id">
             <option value="">COM_CSC_SELECT_COUNTRY</option>
         </field>

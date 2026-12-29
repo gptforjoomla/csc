@@ -24,7 +24,7 @@ final class OverridesController extends BaseController
         $kind = $this->input->post->getCmd('dataset', '');
         $id = $this->input->post->getInt('record_id', 0);
         $field = $this->input->post->getCmd('field', '');
-        $permission = $field === 'state' ? 'core.edit.state' : 'core.edit';
+        $permission = isset(Overrides::FLAG_DEFAULTS[$field]) ? 'core.edit.state' : 'core.edit';
 
         if ($id < 1 || !Overrides::supports($kind, $field)
             || !$this->app->getIdentity()->authorise($permission, 'com_csc')) {

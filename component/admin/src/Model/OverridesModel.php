@@ -44,7 +44,10 @@ final class OverridesModel extends ListModel
         }
 
         $search = trim((string) $this->getState('filter.search'));
-        if ($search !== '') {
+        if (preg_match('/^id:\s*(\d+)$/iD', $search, $matches)) {
+            $recordKey = (string) (int) $matches[1];
+            $query->where('o.record_key = :record_key')->bind(':record_key', $recordKey);
+        } elseif ($search !== '') {
             $needle = '%' . $db->escape($search, true) . '%';
             $query->where('(o.record_key LIKE :record_key OR o.field LIKE :field OR o.value LIKE :value OR u.name LIKE :editor)')
                 ->bind(':record_key', $needle)->bind(':field', $needle)->bind(':value', $needle)->bind(':editor', $needle);
@@ -82,7 +85,7 @@ final class OverridesModel extends ListModel
             $columns = [$names => true];
             foreach ($group as $item) {
                 $ids[(int) $item->record_key] = true;
-                if ($item->field !== 'state') {
+                if (!isset(Overrides::FLAG_DEFAULTS[$item->field])) {
                     $columns[$item->field] = true;
                 }
             }
@@ -96,7 +99,9 @@ final class OverridesModel extends ListModel
                 if ($record !== null) {
                     $item->source_exists = true;
                     $item->record_name = $record[$names] ?? '';
-                    $item->reference = $item->field === 'state' ? '1' : $record[$item->field];
+                    $item->reference = isset(Overrides::FLAG_DEFAULTS[$item->field])
+                        ? (string) Overrides::FLAG_DEFAULTS[$item->field]
+                        : $record[$item->field];
                 }
             }
         }

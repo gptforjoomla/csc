@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Gptforjoomla\Component\Csc\Administrator\Service\Datasets;
+use Joomla\CMS\Button\FeaturedButton;
 use Joomla\CMS\Button\PublishedButton;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
@@ -15,6 +16,7 @@ $kind = $this->getName();
 $itemView = Datasets::ITEM[$kind];
 $itemLink = $this->canEditItem ? 'task=' . $itemView . '.edit' : 'view=' . $itemView;
 $publishedButton = new PublishedButton();
+$featuredButton = in_array($kind, Datasets::FEATURED, true) ? new FeaturedButton() : null;
 $order = $this->state->get('list.ordering');
 $direction = $this->state->get('list.direction');
 $secondary = match ($kind) {
@@ -45,6 +47,9 @@ $columns = match ($kind) {
                         <?php if ($this->canChangeState) : ?>
                             <td class="w-1 text-center"><?php echo HTMLHelper::_('grid.checkall'); ?></td>
                         <?php endif; ?>
+                        <?php if ($featuredButton !== null) : ?>
+                            <th scope="col" class="w-1 text-center"><?php echo HTMLHelper::_('searchtools.sort', 'JFEATURED', 'a.featured', $direction, $order); ?></th>
+                        <?php endif; ?>
                         <th scope="col" class="w-5 text-center"><?php echo HTMLHelper::_('searchtools.sort', 'JSTATUS', 'a.state', $direction, $order); ?></th>
                         <th scope="col"><?php echo HTMLHelper::_('searchtools.sort', $kind === 'postcodes' ? 'COM_CSC_CODE' : 'JFIELD_NAME_LABEL', 'a.name', $direction, $order); ?></th>
                         <?php if ($secondary !== null) : ?>
@@ -65,6 +70,15 @@ $columns = match ($kind) {
                         <tr>
                             <?php if ($this->canChangeState) : ?>
                                 <td class="text-center"><?php echo HTMLHelper::_('grid.id', $i, $item->id, false, 'cid', 'cb', $item->name); ?></td>
+                            <?php endif; ?>
+                            <?php if ($featuredButton !== null) : ?>
+                                <td class="text-center">
+                                    <?php echo $featuredButton->render((int) $item->featured, $i, [
+                                        'task_prefix' => $itemView . '.',
+                                        'disabled' => !$this->canChangeState,
+                                        'id' => 'featured-' . $item->id,
+                                    ]); ?>
+                                </td>
                             <?php endif; ?>
                             <td class="text-center">
                                 <?php echo $publishedButton->render($state, $i, [

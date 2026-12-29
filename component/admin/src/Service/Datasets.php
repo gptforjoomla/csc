@@ -37,6 +37,8 @@ final class Datasets
         'postcodes' => 'postcode',
     ];
 
+    public const FEATURED = ['countries', 'states', 'cities'];
+
     // The dependency order also determines the order of writes during a full import.
     public const FIELDS = [
         'regions' => [
@@ -198,6 +200,10 @@ final class Datasets
         }
         if (isset(self::ITEM[$kind])) {
             $item->state = (int) ($values['state'] ?? 1);
+        }
+
+        if (in_array($kind, self::FEATURED, true)) {
+            $item->featured = (int) ($values['featured'] ?? 0);
         }
 
         return $item;

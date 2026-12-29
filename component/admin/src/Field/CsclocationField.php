@@ -27,10 +27,13 @@ final class CsclocationField extends FormField
 
         $service = $app->bootComponent('com_csc')->getLocations();
         $value = LocationValue::decode($this->value) ?? ['country' => '', 'state' => 0, 'city' => 0];
-        $countries = $service->getCountries();
-        $states = $value['country'] !== '' ? $service->getStates($value['country']) : [];
-        $cities = $value['state'] ? $service->getCities($value['state'])
-            : ($value['country'] !== '' ? $service->getCitiesForCountry($value['country']) : []);
+        $featuredCountries = (string) $this->element['featured_countries_first'] === '1';
+        $featuredStates = (string) $this->element['featured_states_first'] === '1';
+        $featuredCities = (string) $this->element['featured_cities_first'] === '1';
+        $countries = $service->getCountries($featuredCountries);
+        $states = $value['country'] !== '' ? $service->getStates($value['country'], $featuredStates) : [];
+        $cities = $value['state'] ? $service->getCities($value['state'], $featuredCities)
+            : ($value['country'] !== '' ? $service->getCitiesForCountry($value['country'], $featuredCities) : []);
         $saved = $service->resolve($value['country'], $value['state'], $value['city'], false);
         if ($saved !== null) {
             $countries[$value['country']] ??= $saved['country'];
@@ -44,7 +47,8 @@ final class CsclocationField extends FormField
 
         $id = $this->escape($this->id);
         $locked = $this->disabled || $this->readonly;
-        $endpoint = Uri::root() . 'index.php?option=com_csc&task=locations.options&format=json';
+        $endpoint = Uri::root() . 'index.php?option=com_csc&task=locations.options&format=json'
+            . '&featured_states_first=' . (int) $featuredStates . '&featured_cities_first=' . (int) $featuredCities;
         $html = '<div class="d-grid gap-2" data-csc-location data-endpoint="' . $this->escape($endpoint)
             . '" data-load-error="' . $this->escape(Text::_('COM_CSC_LOAD_ERROR')) . '">';
         $html .= '<input data-csc-value type="hidden" name="' . $this->escape($this->name) . '" value="'

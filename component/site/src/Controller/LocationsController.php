@@ -37,10 +37,11 @@ final class LocationsController extends BaseController
             return;
         }
 
+        $featuredFirst = $this->input->getBool('featured_' . $group . '_first', false);
         $choices = match (true) {
-            $group === 'states' => $service->getStates($country),
-            $state > 0 => $service->getCities($state),
-            default => $service->getCitiesForCountry($country),
+            $group === 'states' => $service->getStates($country, $featuredFirst),
+            $state > 0 => $service->getCities($state, $featuredFirst),
+            default => $service->getCitiesForCountry($country, $featuredFirst),
         };
         $rows = [];
         foreach ($choices as $value => $label) {

@@ -13,19 +13,23 @@ use Joomla\CMS\Router\Route;
 <?php endif; ?>
 <form action="<?php echo Route::_('index.php?option=com_csc&view=' . $this->getName() . '&layout=edit&id=' . (int) $this->item->id); ?>"
     method="post" id="adminForm" name="adminForm" class="form-validate">
-    <?php foreach ($this->form->getFieldsets() as $fieldset) : ?>
-        <fieldset class="card mb-3">
-            <legend class="card-header h5"><?php echo Text::_($fieldset->label); ?></legend>
-            <div class="card-body">
+    <div class="main-card">
+        <?php $tabs = 'csc-' . $this->getName() . '-tabs'; ?>
+        <?php echo HTMLHelper::_('uitab.startTabSet', $tabs, ['active' => 'identity', 'recall' => true, 'breakpoint' => 768]); ?>
+        <?php foreach ($this->form->getFieldsets() as $fieldset) : ?>
+            <?php echo HTMLHelper::_('uitab.addTab', $tabs, $fieldset->name, Text::_($fieldset->label)); ?>
+            <fieldset class="options-form">
+                <legend class="visually-hidden"><?php echo Text::_($fieldset->label); ?></legend>
                 <?php echo $this->form->renderFieldset($fieldset->name); ?>
-            </div>
-        </fieldset>
-    <?php endforeach; ?>
-    <?php $localFields = $this->getModel()->getLocalFields(); ?>
-    <?php if ($localFields !== []) : ?>
-        <fieldset class="card mb-3">
-            <legend class="card-header h5"><?php echo Text::_('COM_CSC_RESET_LOCAL'); ?></legend>
-            <div class="card-body">
+            </fieldset>
+            <?php echo HTMLHelper::_('uitab.endTab'); ?>
+        <?php endforeach; ?>
+
+        <?php $localFields = $this->getModel()->getLocalFields(); ?>
+        <?php if ($localFields !== []) : ?>
+            <?php echo HTMLHelper::_('uitab.addTab', $tabs, 'restore', Text::_('COM_CSC_RESET_LOCAL')); ?>
+            <fieldset class="options-form">
+                <legend class="visually-hidden"><?php echo Text::_('COM_CSC_RESET_LOCAL'); ?></legend>
                 <p><?php echo Text::_('COM_CSC_RESET_LOCAL_HINT'); ?></p>
                 <?php foreach ($localFields as $field) : ?>
                     <div class="form-check">
@@ -36,9 +40,11 @@ use Joomla\CMS\Router\Route;
                         </label>
                     </div>
                 <?php endforeach; ?>
-            </div>
-        </fieldset>
-    <?php endif; ?>
+            </fieldset>
+            <?php echo HTMLHelper::_('uitab.endTab'); ?>
+        <?php endif; ?>
+        <?php echo HTMLHelper::_('uitab.endTabSet'); ?>
+    </div>
     <input type="hidden" name="task" value="">
     <?php echo HTMLHelper::_('form.token'); ?>
 </form>

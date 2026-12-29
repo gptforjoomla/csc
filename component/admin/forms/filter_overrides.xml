@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form>
     <fields name="filter">
-        <field name="search" type="text" label="JSEARCH_FILTER" hint="JSEARCH_FILTER" />
+        <field name="search" type="text" label="JSEARCH_FILTER" hint="COM_CSC_SEARCH_OVERRIDES" description="COM_CSC_SEARCH_OVERRIDES_DESC" />
         <field name="dataset" type="list" label="COM_CSC_DATASET" onchange="this.form.submit()">
             <option value="">COM_CSC_SELECT_DATASET</option>
             <option value="regions">COM_CSC_REGIONS</option>

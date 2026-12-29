@@ -14,6 +14,7 @@ use Joomla\CMS\Toolbar\ToolbarHelper;
 
 final class HtmlView extends ListView
 {
+    protected $option = 'com_csc';
     protected $supportsBatch = false;
 
     protected function addToolbar(): void
@@ -26,6 +27,7 @@ final class HtmlView extends ListView
         $key = match ($field) {
             'name' => 'JFIELD_NAME_LABEL',
             'state' => 'COM_CSC_LOCAL_PUBLICATION',
+            'featured' => 'JFEATURED',
             'emojiU' => 'COM_CSC_EMOJI_U',
             default => 'COM_CSC_' . strtoupper($field),
         };
@@ -40,6 +42,6 @@ final class HtmlView extends ListView
             && ctype_digit((string) $item->record_key)
             && (int) $item->record_key > 0
             && Overrides::supports($item->dataset, $item->field)
-            && $this->getCurrentUser()->authorise($item->field === 'state' ? 'core.edit.state' : 'core.edit', 'com_csc');
+            && $this->getCurrentUser()->authorise(isset(Overrides::FLAG_DEFAULTS[$item->field]) ? 'core.edit.state' : 'core.edit', 'com_csc');
     }
 }

@@ -16,6 +16,7 @@ $endpoint = Route::_('index.php?option=com_csc&view=overrides');
 $value = static fn ($value, $field) => match (true) {
     $value === null => Text::_('COM_CSC_EMPTY_VALUE'),
     $field === 'state' => Text::_((int) $value === 1 ? 'JPUBLISHED' : 'JUNPUBLISHED'),
+    $field === 'featured' => Text::_((int) $value === 1 ? 'JFEATURED' : 'JUNFEATURED'),
     default => (string) $value,
 };
 ?>

@@ -1,47 +1,54 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<form>
+<form addfieldprefix="Gptforjoomla\Component\Csc\Administrator\Field">
+    <config>
+        <inlinehelp button="show" />
+    </config>
     <fieldset name="identity" label="COM_CSC_FIELDSET_IDENTITY">
-        <field name="id" type="text" label="JGRID_HEADING_ID" readonly="true" filter="integer" />
-        <field name="name" type="text" label="JFIELD_NAME_LABEL" maxlength="100" required="true" />
-        <field name="native" type="text" label="COM_CSC_NATIVE" maxlength="255" />
-        <field name="iso2" type="text" label="COM_CSC_ISO2" readonly="true" filter="unset" />
-        <field name="iso3" type="text" label="COM_CSC_ISO3" readonly="true" filter="unset" />
-        <field name="numeric_code" type="text" label="COM_CSC_NUMERIC_CODE" readonly="true" filter="unset" />
-        <field name="state" type="list" label="COM_CSC_LOCAL_PUBLICATION" filter="integer" validate="options">
+        <field name="id" type="text" label="JGRID_HEADING_ID" description="COM_CSC_ID_DESC" readonly="true" filter="integer" />
+        <field name="name" type="text" label="JFIELD_NAME_LABEL" description="COM_CSC_NAME_DESC" maxlength="100" required="true" />
+        <field name="native" type="text" label="COM_CSC_NATIVE" description="COM_CSC_NATIVE_DESC" maxlength="255" />
+        <field name="nationality" type="text" label="COM_CSC_NATIONALITY" description="COM_CSC_NATIONALITY_DESC" maxlength="255" />
+        <field name="emoji" type="text" label="COM_CSC_EMOJI" description="COM_CSC_EMOJI_DESC" maxlength="191" />
+        <field name="emojiU" type="text" label="COM_CSC_EMOJI_U" description="COM_CSC_EMOJI_U_DESC" maxlength="191" />
+    </fieldset>
+    <fieldset name="geography" label="COM_CSC_FIELDSET_GEOGRAPHY">
+        <field name="region_id" type="text" label="COM_CSC_REGION_ID" description="COM_CSC_REGION_ID_DESC" readonly="true" filter="unset" />
+        <field name="region" type="text" label="COM_CSC_REGION" description="COM_CSC_REGION_DESC" readonly="true" filter="unset" />
+        <field name="subregion_id" type="text" label="COM_CSC_SUBREGION_ID" description="COM_CSC_SUBREGION_ID_DESC" readonly="true" filter="unset" />
+        <field name="subregion" type="text" label="COM_CSC_SUBREGION" description="COM_CSC_SUBREGION_DESC" readonly="true" filter="unset" />
+        <field name="capital" type="text" label="COM_CSC_CAPITAL" description="COM_CSC_CAPITAL_DESC" maxlength="255" />
+        <field name="latitude" type="number" label="COM_CSC_LATITUDE" description="COM_CSC_LATITUDE_DESC" filter="raw" validate="number" min="-90" max="90" step="0.00000001" />
+        <field name="longitude" type="number" label="COM_CSC_LONGITUDE" description="COM_CSC_LONGITUDE_DESC" filter="raw" validate="number" min="-180" max="180" step="0.00000001" />
+        <field name="area_sq_km" type="number" label="COM_CSC_AREA_SQ_KM" description="COM_CSC_AREA_SQ_KM_DESC" filter="raw" validate="number" min="0" step="any" />
+    </fieldset>
+    <fieldset name="statistics" label="COM_CSC_FIELDSET_POPULATION_ECONOMY">
+        <field name="population" type="number" label="COM_CSC_POPULATION" description="COM_CSC_POPULATION_DESC" filter="raw" validate="number" min="0" step="1" />
+        <field name="gdp" type="number" label="COM_CSC_GDP" description="COM_CSC_GDP_DESC" filter="raw" validate="number" min="0" step="1" />
+        <field name="currency" type="text" label="COM_CSC_CURRENCY" description="COM_CSC_CURRENCY_DESC" maxlength="255" />
+        <field name="currency_name" type="text" label="COM_CSC_CURRENCY_NAME" description="COM_CSC_CURRENCY_NAME_DESC" maxlength="255" />
+        <field name="currency_symbol" type="text" label="COM_CSC_CURRENCY_SYMBOL" description="COM_CSC_CURRENCY_SYMBOL_DESC" maxlength="255" />
+    </fieldset>
+    <fieldset name="codes" label="COM_CSC_FIELDSET_CODES">
+        <field name="iso2" type="text" label="COM_CSC_ISO2" description="COM_CSC_ISO2_DESC" readonly="true" filter="unset" />
+        <field name="iso3" type="text" label="COM_CSC_ISO3" description="COM_CSC_ISO3_DESC" readonly="true" filter="unset" />
+        <field name="numeric_code" type="text" label="COM_CSC_NUMERIC_CODE" description="COM_CSC_NUMERIC_CODE_DESC" readonly="true" filter="unset" />
+        <field name="phonecode" type="text" inputmode="tel" label="COM_CSC_PHONECODE" description="COM_CSC_PHONECODE_DESC" maxlength="255" />
+        <field name="tld" type="text" label="COM_CSC_TLD" description="COM_CSC_TLD_DESC" maxlength="255" />
+        <field name="postal_code_format" type="text" label="COM_CSC_POSTAL_CODE_FORMAT" description="COM_CSC_POSTAL_CODE_FORMAT_DESC" maxlength="255" />
+        <field name="postal_code_regex" type="textarea" filter="raw" rows="3" label="COM_CSC_POSTAL_CODE_REGEX" description="COM_CSC_POSTAL_CODE_REGEX_DESC" maxlength="255" />
+    </fieldset>
+    <fieldset name="publishing" label="JGLOBAL_FIELDSET_PUBLISHING">
+        <field name="state" type="list" label="COM_CSC_LOCAL_PUBLICATION" description="COM_CSC_LOCAL_PUBLICATION_DESC" filter="integer" validate="options">
             <option value="1">JPUBLISHED</option>
             <option value="0">JUNPUBLISHED</option>
         </field>
     </fieldset>
-    <fieldset name="geography" label="COM_CSC_FIELDSET_GEOGRAPHY">
-        <field name="region_id" type="text" label="COM_CSC_REGION_ID" readonly="true" filter="unset" />
-        <field name="region" type="text" label="COM_CSC_REGION" readonly="true" filter="unset" />
-        <field name="subregion_id" type="text" label="COM_CSC_SUBREGION_ID" readonly="true" filter="unset" />
-        <field name="subregion" type="text" label="COM_CSC_SUBREGION" readonly="true" filter="unset" />
-        <field name="capital" type="text" label="COM_CSC_CAPITAL" maxlength="255" />
-        <field name="latitude" type="number" label="COM_CSC_LATITUDE" filter="raw" validate="number" min="-90" max="90" step="0.00000001" />
-        <field name="longitude" type="number" label="COM_CSC_LONGITUDE" filter="raw" validate="number" min="-180" max="180" step="0.00000001" />
-        <field name="area_sq_km" type="number" label="COM_CSC_AREA_SQ_KM" filter="raw" validate="number" min="0" step="any" />
-        <field name="population" type="number" label="COM_CSC_POPULATION" filter="raw" validate="number" min="0" step="1" />
-        <field name="gdp" type="number" label="COM_CSC_GDP" filter="raw" validate="number" min="0" step="1" />
-    </fieldset>
-    <fieldset name="details" label="COM_CSC_FIELDSET_DETAILS">
-        <field name="phonecode" type="text" label="COM_CSC_PHONECODE" maxlength="255" />
-        <field name="currency" type="text" label="COM_CSC_CURRENCY" maxlength="255" />
-        <field name="currency_name" type="text" label="COM_CSC_CURRENCY_NAME" maxlength="255" />
-        <field name="currency_symbol" type="text" label="COM_CSC_CURRENCY_SYMBOL" maxlength="255" />
-        <field name="tld" type="text" label="COM_CSC_TLD" maxlength="255" />
-        <field name="nationality" type="text" label="COM_CSC_NATIONALITY" maxlength="255" />
-        <field name="postal_code_format" type="text" label="COM_CSC_POSTAL_CODE_FORMAT" maxlength="255" />
-        <field name="postal_code_regex" type="text" label="COM_CSC_POSTAL_CODE_REGEX" maxlength="255" />
-    </fieldset>
     <fieldset name="source" label="COM_CSC_FIELDSET_SOURCE">
-        <field name="emoji" type="text" label="COM_CSC_EMOJI" maxlength="255" />
-        <field name="emojiU" type="text" label="COM_CSC_EMOJI_U" maxlength="255" />
-        <field name="timezones" type="textarea" label="COM_CSC_TIMEZONES" readonly="true" filter="unset" />
-        <field name="translations" type="textarea" label="COM_CSC_TRANSLATIONS" readonly="true" filter="unset" />
-        <field name="wikiDataId" type="text" label="COM_CSC_WIKIDATA_ID" readonly="true" filter="unset" />
-        <field name="created_at" type="text" label="COM_CSC_CREATED_AT" readonly="true" filter="unset" />
-        <field name="updated_at" type="text" label="COM_CSC_UPDATED_AT" readonly="true" filter="unset" />
-        <field name="flag" type="text" label="COM_CSC_FLAG" readonly="true" filter="unset" />
+        <field name="timezones" type="textarea" label="COM_CSC_TIMEZONES" description="COM_CSC_TIMEZONES_DESC" readonly="true" filter="unset" />
+        <field name="translations" type="textarea" label="COM_CSC_TRANSLATIONS" description="COM_CSC_TRANSLATIONS_DESC" readonly="true" filter="unset" />
+        <field name="wikiDataId" type="text" label="COM_CSC_WIKIDATA_ID" description="COM_CSC_WIKIDATA_ID_DESC" readonly="true" filter="unset" />
+        <field name="created_at" type="text" label="COM_CSC_CREATED_AT" description="COM_CSC_CREATED_AT_DESC" readonly="true" filter="unset" />
+        <field name="updated_at" type="text" label="COM_CSC_UPDATED_AT" description="COM_CSC_UPDATED_AT_DESC" readonly="true" filter="unset" />
+        <field name="flag" type="text" label="COM_CSC_FLAG" description="COM_CSC_FLAG_DESC" readonly="true" filter="unset" />
     </fieldset>
 </form>

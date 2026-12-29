@@ -27,6 +27,7 @@ abstract class CatalogueItemView extends FormView
             ToolbarHelper::apply($view . '.apply');
             ToolbarHelper::save($view . '.save');
             ToolbarHelper::cancel($view . '.cancel', 'JTOOLBAR_CLOSE');
+            $toolbar->inlinehelp('hide-aware-inline-help');
         } else {
             $user = $this->getCurrentUser();
             if ($user->authorise('core.edit', 'com_csc') || $user->authorise('core.edit.state', 'com_csc')) {

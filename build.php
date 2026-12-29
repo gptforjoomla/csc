@@ -76,6 +76,7 @@ try {
     buildZip($plugin, [
         'csc.xml' => $pluginSource . '/csc.xml',
         'services' => $pluginSource . '/services',
+        'params' => $pluginSource . '/params',
         'src' => $pluginSource . '/src',
         'tmpl' => $pluginSource . '/tmpl',
         'language' => $pluginSource . '/language',
@@ -84,6 +85,7 @@ try {
     buildZip($package, [
         'pkg_csc.xml' => $root . '/package/pkg_csc.xml',
         'install.php' => $root . '/package/install.php',
+        'language' => $root . '/package/language',
         'packages/com_csc.zip' => $component,
         'packages/plg_fields_csc.zip' => $plugin,
         'LICENSE.txt' => $root . '/LICENSE.txt',

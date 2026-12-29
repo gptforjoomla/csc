@@ -13,6 +13,7 @@ use Joomla\CMS\Toolbar\ToolbarHelper;
 
 abstract class CatalogueView extends ListView
 {
+    protected $option = 'com_csc';
     protected $supportsBatch = false;
     protected bool $canEditItem = false;
     protected bool $canChangeState = false;
@@ -38,6 +39,10 @@ abstract class CatalogueView extends ListView
                 ->getChildToolbar();
             $actions->publish($task . '.publish')->listCheck(true);
             $actions->unpublish($task . '.unpublish')->listCheck(true);
+            if (in_array($kind, Datasets::FEATURED, true)) {
+                $actions->standardButton('featured', 'JFEATURE', $task . '.featured')->listCheck(true);
+                $actions->standardButton('unfeatured', 'JUNFEATURE', $task . '.unfeatured')->listCheck(true);
+            }
             $this->getDocument()->getWebAssetManager()->useScript('multiselect');
         }
 

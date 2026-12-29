@@ -103,6 +103,26 @@ abstract class CatalogueItemModel extends AdminModel
         return $count;
     }
 
+    /**
+     * Update the featured flag of the selected records and clear cached views.
+     *
+     * @param array $ids Record identifiers submitted by the list form.
+     * @param bool $featured Whether to mark the records as featured.
+     * @return int Number of selected records that exist in the source catalogue.
+     */
+    public function setFeatured(array $ids, bool $featured): int
+    {
+        $count = (new Overrides($this->getDatabase()))->setFeatured(
+            static::KIND,
+            $ids,
+            $featured,
+            (int) $this->getCurrentUser()->id
+        );
+        $this->cleanCache();
+
+        return $count;
+    }
+
     public function save($data): bool
     {
         $app = Factory::getApplication();

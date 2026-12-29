@@ -4,11 +4,12 @@
     <author>GPT for Joomla</author>
     <creationDate>2026-12-28</creationDate>
     <license>GNU General Public License version 2 or later</license>
-    <version>6.3.1</version>
+    <version>6.3.2</version>
     <description>PLG_FIELDS_CSC_XML_DESCRIPTION</description>
     <namespace path="src">Gptforjoomla\Plugin\Fields\Csc</namespace>
     <files>
         <folder plugin="csc">services</folder>
+        <folder>params</folder>
         <folder>src</folder>
         <folder>tmpl</folder>
         <folder>language</folder>
