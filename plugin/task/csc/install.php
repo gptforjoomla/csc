@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Gptforjoomla\Component\Csc\Administrator\Service\ImportQueue;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\InstallerAdapter;
 use Joomla\CMS\Installer\InstallerScriptInterface;
@@ -27,6 +28,9 @@ return new class implements InstallerScriptInterface {
      */
     public function postflight(string $type, InstallerAdapter $adapter): bool
     {
+        if ($type === 'update') {
+            return $this->syncImportSchedule();
+        }
         if (!in_array($type, ['install', 'discover_install'], true)) {
             return true;
         }
@@ -56,8 +60,7 @@ return new class implements InstallerScriptInterface {
                     'state' => 1,
                     'cli_exclusive' => 1,
                     'execution_rules' => [
-                        'rule-type' => 'interval-minutes',
-                        'interval-minutes' => 1,
+                        'rule-type' => 'manual',
                         'exec-day' => '',
                         'exec-time' => '',
                     ],
@@ -67,10 +70,28 @@ return new class implements InstallerScriptInterface {
             }
 
             $db->transactionCommit();
+        } catch (\Throwable $error) {
+            $db->transactionRollback();
+            Log::add($error->getMessage(), Log::ERROR, 'jerror');
+
+            return false;
+        }
+
+        return $this->syncImportSchedule();
+    }
+
+    /** Synchronize the task with any imports already in the queue. */
+    private function syncImportSchedule(): bool
+    {
+        try {
+            $app = Factory::getApplication();
+            // A fresh package installs the component before its namespace map is rebuilt.
+            require_once JPATH_ADMINISTRATOR . '/components/com_csc/src/Service/ImportQueue.php';
+            $db = Factory::getContainer()->get(DatabaseInterface::class);
+            (new ImportQueue($db, (string) $app->get('tmp_path')))->syncSchedule();
 
             return true;
         } catch (\Throwable $error) {
-            $db->transactionRollback();
             Log::add($error->getMessage(), Log::ERROR, 'jerror');
 
             return false;

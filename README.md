@@ -12,7 +12,7 @@ CSC 6.3 requires Joomla 6.0 or later, PHP 8.3 or later and MySQL or MariaDB as s
 
 ## Import the reference data
 
-CSC installs and enables the **CSC geographic import** task in Joomla Scheduled Tasks. It checks for queued imports every minute. If the site already runs Scheduled Tasks through CLI cron, the same cron runs CSC. Otherwise, add one server cron to run the following command every minute with PHP 8.3 or later and the Joomla web process's filesystem access.
+CSC installs and enables the **CSC geographic import** task in Joomla Scheduled Tasks. The task is scheduled when you queue an import and its next run is cleared once the queue is empty. If the site already runs Scheduled Tasks through CLI cron, the same cron runs CSC. Otherwise, add one server cron to run the following command every minute with PHP 8.3 or later and the Joomla web process's filesystem access.
 
     php /path/to/joomla/cli/joomla.php scheduler:run --all
 
@@ -24,6 +24,8 @@ The full MySQL export contains regions, subregions, countries, states and provin
 
 - Select **Import from GitHub** to queue the official MySQL asset named `sql-world.sql.gz` from the latest published release.
 - For a manual upload, open the **Assets** section of an [official Countries States Cities Database release](https://github.com/dr5hn/countries-states-cities-database/releases). Download `sql-world.sql.gz`, select it in **Full world database**, and click **Queue uploaded file**. CSC accepts the compressed file directly. A complete uncompressed MySQL dump can also be uploaded manually. Uploads are subject to PHP and web server limits.
+
+The import page shows the installed data version and compares it with the release marked latest on GitHub. GitHub imports record the release tag automatically. For a manual upload, enter the release tag if known, such as `v6.6.0-export.2`. The installed version changes only when the full import succeeds.
 
 The worker validates the complete MySQL export, including the dump footer, gzip integrity, and references, before replacing the eight reference tables. Rows absent from the source export are removed. A failed import keeps the previous snapshot. Local changes are stored separately. The import page shows the download percentage, the number of staged rows, and the current phase.
 

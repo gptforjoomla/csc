@@ -10,5 +10,7 @@ CREATE TABLE IF NOT EXISTS `#__csc_import_queue` (
   `error` text DEFAULT NULL,
   `queued_at` datetime DEFAULT NULL,
   `updated_at` datetime DEFAULT NULL,
+  `installed_source` varchar(8) NOT NULL DEFAULT '',
+  `installed_release_tag` varchar(100) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;

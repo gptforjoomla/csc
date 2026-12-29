@@ -14,6 +14,7 @@ final class ImportQueue
     public const TABLE = '#__csc_import_queue';
     public const SCHEDULE_TYPE = 'plg_task_csc_import';
     public const ACTIVE = ['queued', 'downloading', 'staging', 'validating', 'applying'];
+    private const SCHEDULER_TABLE = '#__scheduler_tasks';
     private const MAX_ATTEMPTS = 2;
 
     public function __construct(private readonly DatabaseInterface $db, private readonly string $directory)
@@ -24,9 +25,10 @@ final class ImportQueue
      * Queue a full import and move any HTTP upload out of PHP's request-scoped storage.
      *
      * @param string|null $upload Temporary uploaded file, or null to download a GitHub release.
+     * @param string $releaseTag Optional upstream release tag recorded by the uploader.
      * @throws \RuntimeException If the upload cannot be stored or another import is active.
      */
-    public function enqueue(?string $upload): void
+    public function enqueue(?string $upload, string $releaseTag = ''): void
     {
         $db = $this->db;
         $old = $this->status();
@@ -40,19 +42,28 @@ final class ImportQueue
         }
 
         try {
-            $db->setQuery('INSERT IGNORE INTO ' . self::TABLE . ' (id) VALUES (1)')->execute();
-            $this->update([
-                'token' => $token,
-                'source' => $upload === null ? 'github' : 'upload',
-                'phase' => 'queued',
-                'attempts' => 0,
-                'progress' => 0,
-                'total' => 0,
-                'release_tag' => '',
-                'error' => '',
-            ], " AND phase IN ('idle','completed','failed')", true);
-            if ($db->getAffectedRows() !== 1) {
-                throw new \RuntimeException('Another full CSC import is already queued or running.');
+            $db->transactionStart();
+            try {
+                $db->setQuery('INSERT IGNORE INTO ' . self::TABLE . ' (id) VALUES (1)')->execute();
+                $this->update([
+                    'token' => $token,
+                    'source' => $upload === null ? 'github' : 'upload',
+                    'phase' => 'queued',
+                    'attempts' => 0,
+                    'progress' => 0,
+                    'total' => 0,
+                    'release_tag' => $releaseTag,
+                    'error' => '',
+                ], " AND phase IN ('idle','completed','failed')", true);
+                if ($db->getAffectedRows() !== 1) {
+                    throw new \RuntimeException('Another full CSC import is already queued or running.');
+                }
+
+                $this->scheduleExecution('UTC_TIMESTAMP()');
+                $db->transactionCommit();
+            } catch (\Throwable $error) {
+                $db->transactionRollback();
+                throw $error;
             }
         } catch (\Throwable $error) {
             $this->removeFile($path);
@@ -61,6 +72,33 @@ final class ImportQueue
 
         if ($old && in_array($old['phase'], ['completed', 'failed'], true)) {
             $this->removeFile($this->path($old['token']));
+        }
+    }
+
+    /**
+     * Clear the next run when the queue has settled, or recover a pending run after Scheduler releases its lock.
+     *
+     * @throws \Throwable If the task schedule cannot be synchronized with the queue.
+     */
+    public function syncSchedule(): void
+    {
+        $db = $this->db;
+        $db->transactionStart();
+        try {
+            // Lock the queue before changing its schedule, in the same order used when enqueuing an import.
+            $db->setQuery('INSERT IGNORE INTO ' . self::TABLE . ' (id) VALUES (1)')->execute();
+            $phase = $db->setQuery('SELECT phase FROM ' . self::TABLE . ' WHERE id = 1 FOR UPDATE')->loadResult();
+            if (in_array($phase, self::ACTIVE, true)) {
+                $this->scheduleExecution('UTC_TIMESTAMP() + INTERVAL 1 MINUTE', true);
+            } else {
+                $db->setQuery('UPDATE ' . $db->quoteName(self::SCHEDULER_TABLE)
+                    . ' SET next_execution = NULL WHERE type = ' . $db->quote(self::SCHEDULE_TYPE)
+                    . ' AND state IN (0, 1) AND next_execution IS NOT NULL')->execute();
+            }
+            $db->transactionCommit();
+        } catch (\Throwable $error) {
+            $db->transactionRollback();
+            throw $error;
         }
     }
 
@@ -119,10 +157,14 @@ final class ImportQueue
 
             $removeFile = false;
             try {
+                $releaseTag = $job['release_tag'];
                 if ($job['source'] === 'github') {
                     (new GithubSnapshot())->download(
                         $path,
-                        fn (string $tag) => $this->update(['release_tag' => $tag]),
+                        function (string $tag) use (&$releaseTag): void {
+                            $releaseTag = $tag;
+                            $this->update(['release_tag' => $tag]);
+                        },
                         fn (int $bytes, int $size) => $this->update(['progress' => $bytes, 'total' => $size])
                     );
                 }
@@ -130,7 +172,13 @@ final class ImportQueue
                 (new WorldImporter($db))->import(
                     $path,
                     fn (string $phase, int $rows) => $this->update(['phase' => $phase, 'progress' => $rows, 'total' => 0]),
-                    fn (int $rows) => $this->update(['phase' => 'completed', 'progress' => $rows, 'total' => $rows])
+                    fn (int $rows) => $this->update([
+                        'phase' => 'completed',
+                        'progress' => $rows,
+                        'total' => $rows,
+                        'installed_source' => $job['source'],
+                        'installed_release_tag' => $releaseTag,
+                    ])
                 );
                 $removeFile = true;
                 return 'completed';
@@ -154,6 +202,23 @@ final class ImportQueue
         } finally {
             $db->setQuery('SELECT RELEASE_LOCK(' . $lock . ')')->loadResult();
         }
+    }
+
+    /**
+     * Set the next execution for one CSC task without changing its publication state.
+     *
+     * @param string $when Fixed SQL expression for the intended execution time.
+     * @param bool $onlyUnscheduled Keep the date set by Scheduler for an existing retry.
+     */
+    private function scheduleExecution(string $when, bool $onlyUnscheduled = false): void
+    {
+        $db = $this->db;
+        // Pick the preferred task before testing its date so a backup task is not scheduled as well.
+        $nextExecution = $onlyUnscheduled ? 'COALESCE(next_execution, ' . $when . ')' : $when;
+        $db->setQuery('UPDATE ' . $db->quoteName(self::SCHEDULER_TABLE)
+            . ' SET next_execution = ' . $nextExecution
+            . ' WHERE type = ' . $db->quote(self::SCHEDULE_TYPE) . ' AND state IN (0, 1)'
+            . ' ORDER BY state DESC, id LIMIT 1')->execute();
     }
 
     private function path(string $token): string

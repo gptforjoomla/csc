@@ -5,7 +5,7 @@
     <creationDate>2026-12-30</creationDate>
     <copyright>Copyright miniJOOMLA</copyright>
     <license>GNU General Public License version 2 or later</license>
-    <version>6.3.10</version>
+    <version>6.3.11</version>
     <description>COM_CSC_XML_DESCRIPTION</description>
     <namespace path="src">Gptforjoomla\Component\Csc</namespace>
     <scriptfile>install.php</scriptfile>

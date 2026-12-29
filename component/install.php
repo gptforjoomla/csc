@@ -55,6 +55,7 @@ return new class implements InstallerScriptInterface {
                 throw new \RuntimeException('Could not read the CSC import queue schema.');
             }
             $db->setQuery($queue)->execute();
+            $this->migrateImportVersion($db);
 
             if ($type === 'update') {
                 $this->removeFiles();
@@ -65,5 +66,30 @@ return new class implements InstallerScriptInterface {
             Log::add($error->getMessage(), Log::ERROR, 'jerror');
             return false;
         }
+    }
+
+    /**
+     * Add snapshot metadata and recover the last completed import on older installations.
+     *
+     * @param DatabaseInterface $db Installation database connection.
+     * @throws \Throwable If the queue schema or completed import cannot be migrated.
+     */
+    private function migrateImportVersion(DatabaseInterface $db): void
+    {
+        $table = '#__csc_import_queue';
+        $columns = $db->getTableColumns($db->replacePrefix($table));
+        $add = [];
+        foreach (['installed_source' => 8, 'installed_release_tag' => 100] as $name => $length) {
+            if (!isset($columns[$name])) {
+                $add[] = 'ADD ' . $db->quoteName($name) . " VARCHAR($length) NOT NULL DEFAULT ''";
+            }
+        }
+        if ($add !== []) {
+            $db->setQuery('ALTER TABLE ' . $db->quoteName($table) . ' ' . implode(', ', $add))->execute();
+        }
+
+        // The old queue retained the release tag only until the next import was queued.
+        $db->setQuery('UPDATE ' . $db->quoteName($table) . ' SET installed_source = source, installed_release_tag = release_tag'
+            . " WHERE id = 1 AND installed_source = '' AND phase = 'completed' AND source IN ('github', 'upload')")->execute();
     }
 };

@@ -10,6 +10,7 @@ use Joomla\Component\Scheduler\Administrator\Event\ExecuteTaskEvent;
 use Joomla\Component\Scheduler\Administrator\Task\Status;
 use Joomla\Component\Scheduler\Administrator\Traits\TaskPluginTrait;
 use Joomla\Database\DatabaseInterface;
+use Joomla\Event\Event;
 use Joomla\Event\SubscriberInterface;
 
 \defined('_JEXEC') || die;
@@ -38,11 +39,33 @@ final class Csc extends CMSPlugin implements SubscriberInterface
         return [
             'onTaskOptionsList' => 'advertiseRoutines',
             'onExecuteTask' => 'standardRoutineHandler',
+            'onTaskExecuteSuccess' => 'syncImportSchedule',
+            'onTaskExecuteFailure' => 'syncImportSchedule',
             'onContentPrepareForm' => 'enhanceTaskItemForm',
         ];
     }
 
-    /** Process the same queue as the console command when Joomla Scheduler runs from the CLI. */
+    /**
+     * Synchronize CSC after Joomla writes the task result and its next execution date.
+     *
+     * @param Event $event Scheduler event with the completed task as its subject.
+     */
+    public function syncImportSchedule(Event $event): void
+    {
+        $task = $event->getArgument('subject');
+        $app = $this->getApplication();
+        if ($task->get('type') !== ImportQueue::SCHEDULE_TYPE || !$app->isClient('cli')) {
+            return;
+        }
+
+        try {
+            (new ImportQueue($this->db, (string) $app->get('tmp_path')))->syncSchedule();
+        } catch (\Throwable $error) {
+            $task->log($error->getMessage(), 'error');
+        }
+    }
+
+    /** Process queued imports from the Joomla CLI Scheduler. */
     protected function runImport(ExecuteTaskEvent $event): int
     {
         $app = $this->getApplication();

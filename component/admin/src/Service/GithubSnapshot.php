@@ -13,6 +13,65 @@ final class GithubSnapshot
     private const REPOSITORY = 'dr5hn/countries-states-cities-database';
     public const ASSET_NAME = 'sql-world.sql.gz';
 
+    /** Check whether a release tag can safely name a release or download URL segment. */
+    public static function isReleaseTag(string $tag): bool
+    {
+        return preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/D', $tag) === 1;
+    }
+
+    /**
+     * Compare upstream version tags, including numeric export revisions such as -export.2.
+     *
+     * @param string $first Release tag being compared.
+     * @param string $second Release tag used as the reference.
+     * @return int|null The ordering of the first tag, or null if the tags cannot be ordered.
+     */
+    public static function compareTags(string $first, string $second): ?int
+    {
+        if ($first !== '' && $first === $second) {
+            return 0;
+        }
+
+        $pattern = '/^v?(\d+\.\d+\.\d+)(?:-export\.(\d+))?$/D';
+        if (!preg_match($pattern, $first, $left) || !preg_match($pattern, $second, $right)) {
+            return null;
+        }
+
+        return version_compare($left[1] . '.' . ($left[2] ?? '0'), $right[1] . '.' . ($right[2] ?? '0'));
+    }
+
+    /**
+     * Read the upstream release marked as latest and its MySQL world export metadata.
+     *
+     * @param int $timeout Maximum time in seconds allowed for the metadata request.
+     * @return array{tag: string, size: int, digest: string} A zero size means the export is unavailable.
+     * @throws \Throwable If GitHub cannot return valid release metadata.
+     */
+    public function latest(int $timeout = 20): array
+    {
+        $request = HttpFactory::getHttp()->get('https://api.github.com/repos/' . self::REPOSITORY . '/releases/latest', [
+            'Accept' => 'application/vnd.github+json',
+            'User-Agent' => 'Joomla CSC',
+        ], $timeout);
+        if ($request->getStatusCode() !== 200) {
+            throw new \RuntimeException('The GitHub release API returned HTTP ' . $request->getStatusCode() . '.');
+        }
+        $record = json_decode((string) $request->getBody(), true, 32, JSON_THROW_ON_ERROR);
+        $tag = (string) ($record['tag_name'] ?? '');
+        if (!self::isReleaseTag($tag)) {
+            throw new \RuntimeException('GitHub did not provide a valid release tag.');
+        }
+
+        $assets = array_column($record['assets'] ?? [], null, 'name');
+        $asset = $assets[self::ASSET_NAME] ?? [];
+
+        return [
+            'tag' => $tag,
+            'size' => ($asset['state'] ?? '') === 'uploaded' ? max(0, (int) ($asset['size'] ?? 0)) : 0,
+            'digest' => (string) ($asset['digest'] ?? ''),
+        ];
+    }
+
     /**
      * Download the MySQL world export of the latest published release directly to disk.
      *
@@ -27,23 +86,8 @@ final class GithubSnapshot
             throw new \RuntimeException('The PHP CLI cURL extension is required for importing from GitHub.');
         }
 
-        $request = HttpFactory::getHttp()->get('https://api.github.com/repos/' . self::REPOSITORY . '/releases/latest', [
-            'Accept' => 'application/vnd.github+json',
-            'User-Agent' => 'Joomla CSC',
-        ], 20);
-        if ($request->getStatusCode() !== 200) {
-            throw new \RuntimeException('The GitHub release API returned HTTP ' . $request->getStatusCode() . '.');
-        }
-        $record = json_decode((string) $request->getBody(), true, 32, JSON_THROW_ON_ERROR);
-        $tag = (string) ($record['tag_name'] ?? '');
-        if (!preg_match('/^[A-Za-z0-9._-]{1,100}$/D', $tag)) {
-            throw new \RuntimeException('GitHub did not provide a valid release tag.');
-        }
-
-        $assets = array_column($record['assets'] ?? [], null, 'name');
-        $asset = $assets[self::ASSET_NAME] ?? [];
-        $size = (int) ($asset['size'] ?? 0);
-        if (($asset['state'] ?? '') !== 'uploaded' || $size <= 0) {
+        ['tag' => $tag, 'size' => $size, 'digest' => $digest] = $this->latest();
+        if ($size === 0) {
             throw new \RuntimeException('GitHub release ' . $tag . ' does not provide ' . self::ASSET_NAME . '.');
         }
 
@@ -95,7 +139,6 @@ final class GithubSnapshot
         if (filesize($path) !== $size) {
             throw new \RuntimeException('The GitHub download size does not match the release asset.');
         }
-        $digest = $asset['digest'] ?? '';
         if ($digest !== '' && !hash_equals($digest, 'sha256:' . hash_file('sha256', $path))) {
             throw new \RuntimeException('The GitHub download checksum does not match the release asset.');
         }
