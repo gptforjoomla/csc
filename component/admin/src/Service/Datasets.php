@@ -10,12 +10,8 @@ use Joomla\Database\DatabaseInterface;
 
 final class Datasets
 {
-    /** The three independent uploads accepted by the JSON and CSV importer. */
-    public const ALL = [
-        'countries' => 'COM_CSC_COUNTRIES',
-        'states' => 'COM_CSC_STATES',
-        'cities' => 'COM_CSC_CITIES',
-    ];
+    /** Catalogues present in the legacy schema and available through the old administrator routes. */
+    public const LEGACY_CATALOGUES = ['countries', 'states', 'cities'];
 
     public const LABELS = [
         'regions' => 'COM_CSC_REGIONS',

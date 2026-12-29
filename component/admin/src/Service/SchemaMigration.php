@@ -45,7 +45,7 @@ final class SchemaMigration
             $names[$db->quoteName($name)] = $db->quoteName($name . '_upgrade');
         }
 
-        foreach (array_keys(Datasets::ALL) as $kind) {
+        foreach (Datasets::LEGACY_CATALOGUES as $kind) {
             if (!$available[$kind]) {
                 throw new \RuntimeException('Expected an existing CSC table for ' . $kind . '.');
             }

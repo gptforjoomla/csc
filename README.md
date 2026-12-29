@@ -18,9 +18,16 @@ CSC installs and enables the **CSC geographic import** task in Joomla Scheduled 
 
 The task runs only from the command line so a full import can finish outside the hosting web request limit. If the host has an older cron dedicated to CSC, replace that cron with the shared Joomla command above when upgrading. For imports from GitHub, the CLI needs PHP cURL and HTTPS access to GitHub and its release asset CDN.
 
-From the import page, select **Import from GitHub** to queue the latest published MySQL world export, or upload the full upstream `world.sql` or `world.sql.gz` file. Uploads are subject to PHP and web server upload limits. The worker streams the file, checks the MySQL dump footer and gzip integrity, and validates all records and their references before replacing the eight reference tables. The status shows download percentage, the number of staged rows, and each phase. A failed import keeps the previous snapshot, and local changes are stored separately from source rows.
+### Full import
 
-The optional JSON and CSV import still refreshes countries, states and cities. Upload files from the same upstream release. Fields omitted from those files keep their existing values. A full import replaces all reference rows and relationships, including removing rows no longer present in the release. Retain the upstream release tag and source notices for attribution.
+The full MySQL export contains regions, subregions, countries, states and provinces, counties, county-to-state links, cities, and postal codes. It includes the source record IDs, names, translations, codes, and geographic relationships.
+
+- Select **Import from GitHub** to queue the official MySQL asset named `sql-world.sql.gz` from the latest published release.
+- For a manual upload, open the **Assets** section of an [official Countries States Cities Database release](https://github.com/dr5hn/countries-states-cities-database/releases). Download `sql-world.sql.gz`, select it in **Full world database**, and click **Queue uploaded file**. CSC accepts the compressed file directly. A complete uncompressed MySQL dump can also be uploaded manually. Uploads are subject to PHP and web server limits.
+
+The worker validates the complete MySQL export, including the dump footer, gzip integrity, and references, before replacing the eight reference tables. Rows absent from the source export are removed. A failed import keeps the previous snapshot. Local changes are stored separately. The import page shows the download percentage, the number of staged rows, and the current phase.
+
+Keep the upstream release tag and source notices for attribution.
 
 ## Edit local values
 

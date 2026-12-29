@@ -31,6 +31,10 @@ return new class implements InstallerScriptInterface {
     {
         $this->minimumJoomla = '6.0.0';
         $this->minimumPhp = '8.3.0';
+        $this->deleteFiles = [
+            '/administrator/components/com_csc/src/Service/Importer.php',
+            '/administrator/components/com_csc/src/Service/SnapshotReader.php',
+        ];
     }
 
     public function postflight(string $type, InstallerAdapter $adapter): bool
@@ -51,6 +55,11 @@ return new class implements InstallerScriptInterface {
                 throw new \RuntimeException('Could not read the CSC import queue schema.');
             }
             $db->setQuery($queue)->execute();
+
+            if ($type === 'update') {
+                $this->removeFiles();
+            }
+
             return true;
         } catch (\Throwable $error) {
             Log::add($error->getMessage(), Log::ERROR, 'jerror');

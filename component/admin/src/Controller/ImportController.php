@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Gptforjoomla\Component\Csc\Administrator\Controller;
 
-use Gptforjoomla\Component\Csc\Administrator\Service\Datasets;
-use Gptforjoomla\Component\Csc\Administrator\Service\Importer;
 use Gptforjoomla\Component\Csc\Administrator\Service\ImportQueue;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
@@ -19,36 +17,6 @@ use Joomla\Database\DatabaseInterface;
 
 final class ImportController extends BaseController
 {
-    /** Import the optional three-file refresh through its existing entry point. */
-    public function run(): void
-    {
-        if (!$this->checkToken()) {
-            return;
-        }
-        $this->assertAdmin();
-        $url = Route::_('index.php?option=com_csc&view=import', false);
-        $files = [];
-        foreach (array_keys(Datasets::ALL) as $kind) {
-            $file = $this->input->files->get($kind, [], 'array');
-            if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
-                $this->setRedirect($url, Text::_('COM_CSC_IMPORT_FILES_REQUIRED'), 'error');
-                return;
-            }
-            $files[$kind] = $file['tmp_name'];
-        }
-
-        try {
-            (new Importer(Factory::getContainer()->get(DatabaseInterface::class)))->import($files);
-            $this->setRedirect($url, Text::_('COM_CSC_IMPORT_SUCCESS'));
-        } catch (\InvalidArgumentException $error) {
-            $this->setRedirect($url, Text::_('COM_CSC_IMPORT_INVALID') . ' ' . $error->getMessage(), 'error');
-        } catch (\Throwable $error) {
-            Log::addLogger(['text_file' => 'com_csc.php'], Log::ERROR, ['com_csc']);
-            Log::add($error->getMessage(), Log::ERROR, 'com_csc');
-            $this->setRedirect($url, Text::_('COM_CSC_IMPORT_FAILED'), 'error');
-        }
-    }
-
     /** Queue a local MySQL export and return without parsing the dump. */
     public function world(): void
     {

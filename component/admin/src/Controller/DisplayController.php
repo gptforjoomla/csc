@@ -21,7 +21,7 @@ final class DisplayController extends BaseController
         if ($view === 'locations'
             || (in_array($view, [$this->default_view, 'regions', 'countries'], true) && $this->input->getCmd('kind'))) {
             $kind = $this->input->getCmd('kind', 'countries');
-            $view = isset(Datasets::ALL[$kind]) ? $kind : 'countries';
+            $view = in_array($kind, Datasets::LEGACY_CATALOGUES, true) ? $kind : 'countries';
             $this->input->set('view', $view);
         }
         if ($this->input->getCmd('layout') === 'edit' && in_array($view, Datasets::ITEM, true)) {

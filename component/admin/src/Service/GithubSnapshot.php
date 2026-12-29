@@ -11,7 +11,7 @@ use Joomla\CMS\Http\HttpFactory;
 final class GithubSnapshot
 {
     private const REPOSITORY = 'dr5hn/countries-states-cities-database';
-    private const ASSETS = ['sql-world.sql.gz', 'world.sql.gz', 'world.sql'];
+    public const ASSET_NAME = 'sql-world.sql.gz';
 
     /**
      * Download the MySQL world export of the latest published release directly to disk.
@@ -41,20 +41,15 @@ final class GithubSnapshot
         }
 
         $assets = array_column($record['assets'] ?? [], null, 'name');
-        foreach (self::ASSETS as $name) {
-            if (isset($assets[$name]) && ($assets[$name]['state'] ?? '') === 'uploaded') {
-                $asset = $assets[$name];
-                break;
-            }
-        }
+        $asset = $assets[self::ASSET_NAME] ?? [];
         $size = (int) ($asset['size'] ?? 0);
-        if ($size <= 0) {
-            throw new \RuntimeException('The GitHub release lacks a complete MySQL world export.');
+        if (($asset['state'] ?? '') !== 'uploaded' || $size <= 0) {
+            throw new \RuntimeException('GitHub release ' . $tag . ' does not provide ' . self::ASSET_NAME . '.');
         }
 
         $release($tag);
         $progress(0, $size);
-        $url = 'https://github.com/' . self::REPOSITORY . '/releases/download/' . rawurlencode($tag) . '/' . rawurlencode($name);
+        $url = 'https://github.com/' . self::REPOSITORY . '/releases/download/' . rawurlencode($tag) . '/' . rawurlencode(self::ASSET_NAME);
         $stream = fopen($path, 'wb');
         if (!$stream) {
             throw new \RuntimeException('The temporary download file could not be opened.');
