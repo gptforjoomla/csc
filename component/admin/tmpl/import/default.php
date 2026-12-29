@@ -20,9 +20,22 @@ $active = in_array($this->job['phase'] ?? '', ImportQueue::ACTIVE, true);
     <h2 class="card-header h5"><?php echo Text::_('COM_CSC_WORLD_IMPORT'); ?></h2>
     <div class="card-body">
         <p><?php echo Text::_('COM_CSC_WORLD_HELP'); ?></p>
-        <p><?php echo Text::_('COM_CSC_IMPORT_CRON_HELP'); ?> <code>php cli/joomla.php csc:import</code></p>
-        <?php if (!$this->workerEnabled) : ?>
-            <p class="alert alert-warning"><?php echo Text::_('COM_CSC_IMPORT_WORKER_DISABLED'); ?></p>
+        <?php if ($this->schedule) : ?>
+            <p>
+                <?php echo Text::_('COM_CSC_IMPORT_SCHEDULE_ACTIVE'); ?>
+                <?php if ($this->canManageSchedule) : ?>
+                    <a href="<?php echo Route::_('index.php?option=com_scheduler&view=tasks'); ?>"><?php echo Text::_('COM_CSC_IMPORT_SCHEDULE_MANAGE'); ?></a>
+                <?php endif; ?>
+            </p>
+            <details class="mb-3" <?php echo $this->schedule->last_execution === null && !$this->consoleEnabled ? 'open' : ''; ?>>
+                <summary><?php echo Text::_('COM_CSC_IMPORT_SCHEDULE_SETUP'); ?></summary>
+                <p class="mb-1"><?php echo Text::_('COM_CSC_IMPORT_SCHEDULE_CRON'); ?></p>
+                <code class="text-break"><?php echo $this->escape('php ' . escapeshellarg(JPATH_ROOT . '/cli/joomla.php') . ' scheduler:run --all'); ?></code>
+            </details>
+        <?php elseif ($this->consoleEnabled) : ?>
+            <p><?php echo Text::_('COM_CSC_IMPORT_CONSOLE_ACTIVE'); ?> <code>php cli/joomla.php csc:import</code></p>
+        <?php else : ?>
+            <p class="alert alert-warning"><?php echo Text::_('COM_CSC_IMPORT_SCHEDULE_DISABLED'); ?></p>
         <?php endif; ?>
 
         <div class="border rounded p-3 mb-3"

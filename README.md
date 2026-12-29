@@ -12,7 +12,11 @@ CSC 6.3 requires Joomla 6.0 or later, PHP 8.3 or later and MySQL or MariaDB as s
 
 ## Import the reference data
 
-Enable **Console - CSC background import** in Joomla and set up a server cron job, for example once a minute, to run `php /path/to/joomla/cli/joomla.php csc:import` with PHP 8.3 or later. Run the command with filesystem access to the Joomla temporary directory used by the web process. For imports from GitHub, the CLI needs PHP cURL and HTTPS access to GitHub and its release asset CDN.
+CSC installs and enables the **CSC geographic import** task in Joomla Scheduled Tasks. It checks for queued imports every minute. If the site already runs Scheduled Tasks through CLI cron, the same cron runs CSC. Otherwise, add one server cron to run the following command every minute with PHP 8.3 or later and the Joomla web process's filesystem access.
+
+    php /path/to/joomla/cli/joomla.php scheduler:run --all
+
+The task runs only from the command line so a full import can finish outside the hosting web request limit. The older `csc:import` command is still available through the Console - CSC background import plugin. Both entry points share one queue lock. For imports from GitHub, the CLI needs PHP cURL and HTTPS access to GitHub and its release asset CDN.
 
 From the import page, select **Import from GitHub** to queue the latest published MySQL world export, or upload the full upstream `world.sql` or `world.sql.gz` file. Uploads are subject to PHP and web server upload limits. The worker streams the file, checks the MySQL dump footer and gzip integrity, and validates all records and their references before replacing the eight reference tables. The status shows download percentage, the number of staged rows, and each phase. A failed import keeps the previous snapshot, and local changes are stored separately from source rows.
 

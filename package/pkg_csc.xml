@@ -5,7 +5,7 @@
     <author>GPT for Joomla</author>
     <creationDate>2026-12-29</creationDate>
     <license>GNU General Public License version 2 or later</license>
-    <version>6.3.7</version>
+    <version>6.3.8</version>
     <description>PKG_CSC_XML_DESCRIPTION</description>
     <scriptfile>install.php</scriptfile>
     <blockChildUninstall>true</blockChildUninstall>
@@ -13,6 +13,7 @@
         <file type="component" id="com_csc">com_csc.zip</file>
         <file type="plugin" id="csc" group="fields">plg_fields_csc.zip</file>
         <file type="plugin" id="csc" group="console">plg_console_csc.zip</file>
+        <file type="plugin" id="csc" group="task">plg_task_csc.zip</file>
     </files>
     <languages folder="language">
         <language tag="en-GB" client="administrator">en-GB/pkg_csc.sys.ini</language>

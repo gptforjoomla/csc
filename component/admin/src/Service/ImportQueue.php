@@ -12,6 +12,7 @@ use Joomla\Database\DatabaseInterface;
 final class ImportQueue
 {
     public const TABLE = '#__csc_import_queue';
+    public const SCHEDULE_TYPE = 'plg_task_csc_import';
     public const ACTIVE = ['queued', 'downloading', 'staging', 'validating', 'applying'];
     private const MAX_ATTEMPTS = 2;
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+    <fieldset name="csc">
+        <field name="cli_exclusive" type="hidden" default="1" filter="integer" />
+    </fieldset>
+</form>

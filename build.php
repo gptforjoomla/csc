@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Build the Joomla component and custom field plugin into one installable package.
+ * Build the Joomla component and its plugins into one installable package.
  *
  * Usage: php build.php <output-directory>
  */
@@ -63,6 +63,7 @@ if (!mkdir($temporary)) {
 $component = $temporary . '/com_csc.zip';
 $plugin = $temporary . '/plg_fields_csc.zip';
 $console = $temporary . '/plg_console_csc.zip';
+$task = $temporary . '/plg_task_csc.zip';
 $package = $output . '/pkg_csc-' . $manifest->version . '.zip';
 try {
     $pluginSource = $root . '/plugin/fields/csc';
@@ -91,6 +92,16 @@ try {
         'language' => $consoleSource . '/language',
         'LICENSE.txt' => $root . '/LICENSE.txt',
     ]);
+    $taskSource = $root . '/plugin/task/csc';
+    buildZip($task, [
+        'csc.xml' => $taskSource . '/csc.xml',
+        'install.php' => $taskSource . '/install.php',
+        'services' => $taskSource . '/services',
+        'src' => $taskSource . '/src',
+        'forms' => $taskSource . '/forms',
+        'language' => $taskSource . '/language',
+        'LICENSE.txt' => $root . '/LICENSE.txt',
+    ]);
     buildZip($package, [
         'pkg_csc.xml' => $root . '/package/pkg_csc.xml',
         'install.php' => $root . '/package/install.php',
@@ -98,11 +109,12 @@ try {
         'packages/com_csc.zip' => $component,
         'packages/plg_fields_csc.zip' => $plugin,
         'packages/plg_console_csc.zip' => $console,
+        'packages/plg_task_csc.zip' => $task,
         'LICENSE.txt' => $root . '/LICENSE.txt',
         'DATA-NOTICE.md' => $root . '/DATA-NOTICE.md',
     ]);
 } finally {
-    foreach ([$component, $plugin, $console] as $archive) {
+    foreach ([$component, $plugin, $console, $task] as $archive) {
         if (is_file($archive)) {
             unlink($archive);
         }

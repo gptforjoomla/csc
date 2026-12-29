@@ -3,7 +3,7 @@
     <name>PLG_CONSOLE_CSC</name>
     <author>GPT for Joomla</author>
     <license>GNU General Public License version 2 or later</license>
-    <version>6.3.7</version>
+    <version>6.3.8</version>
     <description>PLG_CONSOLE_CSC_XML_DESCRIPTION</description>
     <namespace path="src">Gptforjoomla\Plugin\Console\Csc</namespace>
     <files>
