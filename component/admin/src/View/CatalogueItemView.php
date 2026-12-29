@@ -23,7 +23,12 @@ abstract class CatalogueItemView extends FormView
         ToolbarHelper::title(Text::_('COM_CSC_' . strtoupper($view)) . ' ' . $this->escape($this->item->name ?? $this->item->code), 'globe');
 
         if ($this->getLayout() === 'edit') {
-            $this->getDocument()->getWebAssetManager()->useScript('keepalive')->useScript('form.validate');
+            $assets = $this->getDocument()->getWebAssetManager();
+            $assets->getRegistry()->addExtensionRegistryFile('com_csc');
+            $assets->useScript('keepalive')->useScript('form.validate')->useStyle('com_csc.form-ltr');
+            if (isset(Datasets::FIELDS[$kind]['latitude'], Datasets::FIELDS[$kind]['longitude'])) {
+                $assets->useScript('com_csc.map-link');
+            }
             ToolbarHelper::apply($view . '.apply');
             ToolbarHelper::save($view . '.save');
             ToolbarHelper::cancel($view . '.cancel', 'JTOOLBAR_CLOSE');

@@ -4,24 +4,26 @@
         <inlinehelp button="show" />
     </config>
     <fieldset name="identity" label="COM_CSC_FIELDSET_IDENTITY">
-        <field name="id" type="text" label="JGRID_HEADING_ID" description="COM_CSC_ID_DESC" readonly="true" filter="integer" />
         <field name="name" type="text" label="JFIELD_NAME_LABEL" description="COM_CSC_NAME_DESC" maxlength="100" required="true" />
-    </fieldset>
-    <fieldset name="geography" label="COM_CSC_FIELDSET_GEOGRAPHY">
-        <field name="region_id" type="text" label="COM_CSC_REGION_ID" description="COM_CSC_REGION_ID_DESC" readonly="true" filter="unset" />
-        <field name="region_name" type="text" label="COM_CSC_REGION_NAME" description="COM_CSC_REGION_NAME_DESC" readonly="true" filter="unset" />
-    </fieldset>
-    <fieldset name="publishing" label="JGLOBAL_FIELDSET_PUBLISHING">
-        <field name="state" type="list" label="COM_CSC_LOCAL_PUBLICATION" description="COM_CSC_LOCAL_PUBLICATION_DESC" filter="integer" validate="options">
+        <field name="translations" type="csctranslations" label="COM_CSC_TRANSLATIONS" description="COM_CSC_TRANSLATIONS_DESC"
+            formsource="administrator/components/com_csc/forms/translation.xml" layout="joomla.form.field.subform.repeatable-table"
+            multiple="true" buttons="add,remove" validate="subform" />
+        <field name="state" type="list" class="form-select-color-state" label="COM_CSC_LOCAL_PUBLICATION" description="COM_CSC_LOCAL_PUBLICATION_DESC" filter="integer" validate="options">
             <option value="1">JPUBLISHED</option>
             <option value="0">JUNPUBLISHED</option>
         </field>
     </fieldset>
+    <fieldset name="geography" label="COM_CSC_FIELDSET_GEOGRAPHY">
+        <field name="region_id" type="text" class="csc-ltr" label="COM_CSC_REGION_ID" description="COM_CSC_REGION_ID_DESC" readonly="true" filter="unset" />
+        <field name="region_name" type="text" label="COM_CSC_REGION_NAME" description="COM_CSC_REGION_NAME_DESC" readonly="true" filter="unset" />
+    </fieldset>
+    <fieldset name="publishing" label="JGLOBAL_FIELDSET_PUBLISHING">
+        <field name="created_at" type="text" class="csc-ltr" label="COM_CSC_CREATED_AT" description="COM_CSC_CREATED_AT_DESC" readonly="true" filter="unset" />
+        <field name="updated_at" type="text" class="csc-ltr" label="COM_CSC_UPDATED_AT" description="COM_CSC_UPDATED_AT_DESC" readonly="true" filter="unset" />
+        <field name="id" type="text" class="csc-ltr" label="JGRID_HEADING_ID" description="COM_CSC_ID_DESC" readonly="true" filter="integer" />
+    </fieldset>
     <fieldset name="source" label="COM_CSC_FIELDSET_SOURCE">
-        <field name="translations" type="textarea" label="COM_CSC_TRANSLATIONS" description="COM_CSC_TRANSLATIONS_DESC" readonly="true" filter="unset" />
-        <field name="wikiDataId" type="text" label="COM_CSC_WIKIDATA_ID" description="COM_CSC_WIKIDATA_ID_DESC" readonly="true" filter="unset" />
-        <field name="created_at" type="text" label="COM_CSC_CREATED_AT" description="COM_CSC_CREATED_AT_DESC" readonly="true" filter="unset" />
-        <field name="updated_at" type="text" label="COM_CSC_UPDATED_AT" description="COM_CSC_UPDATED_AT_DESC" readonly="true" filter="unset" />
-        <field name="flag" type="text" label="COM_CSC_FLAG" description="COM_CSC_FLAG_DESC" readonly="true" filter="unset" />
+        <field name="wikiDataId" type="wikidata" label="COM_CSC_WIKIDATA_ID" description="COM_CSC_WIKIDATA_ID_DESC" readonly="true" filter="unset" />
+        <field name="flag" type="text" class="csc-ltr" label="COM_CSC_FLAG" description="COM_CSC_FLAG_DESC" readonly="true" filter="unset" />
     </fieldset>
 </form>

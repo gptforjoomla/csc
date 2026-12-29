@@ -92,7 +92,11 @@ $columns = match ($kind) {
                             </td>
                             <th scope="row">
                                 <a href="<?php echo Route::_('index.php?option=com_csc&' . $itemLink . '&id=' . (int) $item->id); ?>">
-                                    <?php echo $this->escape($item->name); ?>
+                                    <?php if ($kind === 'postcodes') : ?>
+                                        <bdi dir="ltr"><?php echo $this->escape($item->name); ?></bdi>
+                                    <?php else : ?>
+                                        <?php echo $this->escape($item->name); ?>
+                                    <?php endif; ?>
                                 </a>
                             </th>
                             <?php if ($secondary !== null) : ?>
@@ -103,9 +107,15 @@ $columns = match ($kind) {
                                 <?php if ($column === 'iso2' && !empty($item->iso3)) :
                                     $value .= ' / ' . $item->iso3;
                                 endif; ?>
-                                <td><?php echo $this->escape((string) $value); ?></td>
+                                <td>
+                                    <?php if (in_array($column, ['iso2', 'iso3166_2'], true)) : ?>
+                                        <bdi dir="ltr"><?php echo $this->escape((string) $value); ?></bdi>
+                                    <?php else : ?>
+                                        <?php echo $this->escape((string) $value); ?>
+                                    <?php endif; ?>
+                                </td>
                             <?php endforeach; ?>
-                            <td class="text-end"><?php echo (int) $item->id; ?></td>
+                            <td class="text-end"><bdi dir="ltr"><?php echo (int) $item->id; ?></bdi></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

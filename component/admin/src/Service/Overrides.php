@@ -69,6 +69,9 @@ final class Overrides
         $allowed = $edit ? Datasets::EDITABLE[$kind] : [];
         if ($publish && isset(Datasets::ITEM[$kind])) {
             $allowed[] = 'state';
+            if (self::supports($kind, 'featured')) {
+                $allowed[] = 'featured';
+            }
         }
 
         $db->transactionStart();
@@ -81,7 +84,7 @@ final class Overrides
             if (!$source) {
                 throw new \InvalidArgumentException('The CSC record no longer exists.');
             }
-            $source['state'] = 1;
+            $source = array_replace($source, self::FLAG_DEFAULTS);
             $existing = $this->values($kind, $id);
 
             foreach ($allowed as $field) {
@@ -93,10 +96,16 @@ final class Overrides
                     continue;
                 }
 
-                $type = $field === 'state' ? 'flag' : Datasets::FIELDS[$kind][$field];
-                $local = SourceValue::normalize($values[$field], $type, $kind, $key, $field);
+                $isFlag = isset(self::FLAG_DEFAULTS[$field]);
+                $type = $isFlag ? 'flag' : Datasets::FIELDS[$kind][$field];
+                $value = $values[$field];
+                if ($field === 'translations' && is_array($value)) {
+                    $current = array_key_exists($field, $existing) ? $existing[$field] : $source[$field];
+                    $value = Translations::applyRows($value, $current);
+                }
+                $local = SourceValue::normalize($value, $type, $kind, $key, $field);
                 $upstream = SourceValue::normalize($source[$field], $type, $kind, $key, $field);
-                if (($field === 'name' || $field === 'state') && $local === null) {
+                if (($field === 'name' || $isFlag) && $local === null) {
                     throw new \InvalidArgumentException('A required CSC field is empty.');
                 }
 

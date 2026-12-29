@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Layout\LayoutHelper;
 use Joomla\CMS\Router\Route;
 
 \defined('_JEXEC') || die;
@@ -16,28 +17,40 @@ use Joomla\CMS\Router\Route;
         <dl class="card-body row mb-0">
             <?php foreach ($this->form->getFieldset($fieldset->name) as $field) : ?>
                 <?php
-                $value = $field->value;
+                $value = $field->fieldname === 'translations' ? $this->item->translations : $field->value;
                 if ($field->fieldname === 'state') {
                     $value = Text::_((int) $value === 1 ? 'JPUBLISHED' : 'JUNPUBLISHED');
+                } elseif ($field->fieldname === 'featured') {
+                    $value = Text::_((int) $value === 1 ? 'JFEATURED' : 'JUNFEATURED');
                 }
                 ?>
                 <dt class="col-md-4"><?php echo $field->title; ?></dt>
                 <dd class="col-md-8 text-break">
                     <?php if ($value !== null && $value !== '') : ?>
-                        <?php if (in_array($field->fieldname, ['translations', 'timezones'], true)) : ?>
+                        <?php if ($field->fieldname === 'translations') : ?>
                             <details>
                                 <summary><?php echo Text::_('COM_CSC_SHOW_SOURCE_VALUE'); ?></summary>
-                                <pre class="mt-2 text-wrap"><?php
+                                <pre class="mt-2 text-wrap" dir="ltr"><?php
                                     $json = json_decode((string) $value);
                                     echo $this->escape($json === null ? (string) $value
                                         : json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
                                 ?></pre>
                             </details>
+                        <?php elseif (in_array($field->fieldname, ['wikiDataId', 'timezones'], true)) : ?>
+                            <?php echo $field->input; ?>
+                        <?php elseif (in_array('csc-ltr', explode(' ', (string) $field->class), true)) : ?>
+                            <bdi dir="ltr"><?php echo $this->escape((string) $value); ?></bdi>
                         <?php else : ?>
                             <?php echo $this->escape((string) $value); ?>
                         <?php endif; ?>
                     <?php else : ?>
                         <span class="text-body-secondary">&ndash;</span>
+                    <?php endif; ?>
+                    <?php if ($field->fieldname === 'longitude') : ?>
+                        <?php echo LayoutHelper::render('map-link', [
+                            'latitude' => $this->item->latitude,
+                            'longitude' => $value,
+                        ], __DIR__); ?>
                     <?php endif; ?>
                 </dd>
             <?php endforeach; ?>

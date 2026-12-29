@@ -24,6 +24,12 @@ abstract class CatalogueModel extends ListModel
             $config['filter_fields'][] = 'a.featured';
             $config['filter_fields'][] = 'featured';
         }
+        if (in_array(static::KIND, ['countries', 'subregions'], true)) {
+            $config['filter_fields'][] = 'region_id';
+        }
+        if (static::KIND === 'countries') {
+            $config['filter_fields'][] = 'subregion_id';
+        }
         parent::__construct($config, $factory);
     }
 
@@ -34,7 +40,7 @@ abstract class CatalogueModel extends ListModel
 
     protected function getStoreId($id = ''): string
     {
-        foreach (['search', 'published', 'featured', 'country_id', 'state_id', 'city'] as $name) {
+        foreach (['search', 'published', 'featured', 'region_id', 'subregion_id', 'country_id', 'state_id', 'city'] as $name) {
             $id .= ':' . $this->getState('filter.' . $name);
         }
 
@@ -122,6 +128,16 @@ abstract class CatalogueModel extends ListModel
             $published = (int) $published;
             $query->where('(' . $effective . ') = :published')->bind(':published', $published, ParameterType::INTEGER);
         }
+        $regionId = (int) $this->getState('filter.region_id');
+        if ($regionId > 0 && in_array($kind, ['countries', 'subregions'], true)) {
+            $query->where('a.region_id = :region_id')->bind(':region_id', $regionId, ParameterType::INTEGER);
+        }
+
+        $subregionId = (int) $this->getState('filter.subregion_id');
+        if ($subregionId > 0 && $kind === 'countries') {
+            $query->where('a.subregion_id = :subregion_id')->bind(':subregion_id', $subregionId, ParameterType::INTEGER);
+        }
+
         $country = (int) $this->getState('filter.country_id');
         if ($country > 0 && in_array($kind, ['states', 'counties', 'cities', 'postcodes'], true)) {
             $query->where('a.country_id = :country')->bind(':country', $country, ParameterType::INTEGER);

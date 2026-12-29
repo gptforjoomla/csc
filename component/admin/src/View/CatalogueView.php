@@ -27,6 +27,12 @@ abstract class CatalogueView extends ListView
 
         ToolbarHelper::title(Text::_(Datasets::LABELS[$kind]), 'globe');
 
+        if ($kind === 'postcodes') {
+            $assets = $this->getDocument()->getWebAssetManager();
+            $assets->getRegistry()->addExtensionRegistryFile('com_csc');
+            $assets->useStyle('com_csc.form-ltr');
+        }
+
         if ($this->canChangeState && $this->items) {
             $task = Datasets::ITEM[$kind];
             $toolbar = $this->getDocument()->getToolbar();

@@ -4,45 +4,52 @@
         <inlinehelp button="show" />
     </config>
     <fieldset name="identity" label="COM_CSC_FIELDSET_IDENTITY">
-        <field name="id" type="text" label="JGRID_HEADING_ID" description="COM_CSC_ID_DESC" readonly="true" filter="integer" />
         <field name="name" type="text" label="JFIELD_NAME_LABEL" description="COM_CSC_NAME_DESC" maxlength="255" required="true" />
         <field name="native" type="text" label="COM_CSC_NATIVE" description="COM_CSC_NATIVE_DESC" maxlength="255" />
         <field name="type" type="text" label="COM_CSC_TYPE" description="COM_CSC_TYPE_DESC" maxlength="191" />
         <field name="type_local" type="text" label="COM_CSC_TYPE_LOCAL" description="COM_CSC_TYPE_LOCAL_DESC" maxlength="191" />
+        <field name="translations" type="csctranslations" label="COM_CSC_TRANSLATIONS" description="COM_CSC_TRANSLATIONS_DESC"
+            formsource="administrator/components/com_csc/forms/translation.xml" layout="joomla.form.field.subform.repeatable-table"
+            multiple="true" buttons="add,remove" validate="subform" />
+        <field name="state" type="list" class="form-select-color-state" label="COM_CSC_LOCAL_PUBLICATION" description="COM_CSC_LOCAL_PUBLICATION_DESC" filter="integer" validate="options">
+            <option value="1">JPUBLISHED</option>
+            <option value="0">JUNPUBLISHED</option>
+        </field>
+        <field name="featured" type="radio" label="JFEATURED" description="COM_CSC_FEATURED_DESC"
+            layout="joomla.form.field.radio.switcher" default="0" filter="integer" validate="options">
+            <option value="0">JNO</option>
+            <option value="1">JYES</option>
+        </field>
     </fieldset>
     <fieldset name="geography" label="COM_CSC_FIELDSET_GEOGRAPHY">
-        <field name="country_id" type="text" label="COM_CSC_COUNTRY_ID" description="COM_CSC_COUNTRY_ID_DESC" readonly="true" filter="unset" />
+        <field name="country_id" type="text" class="csc-ltr" label="COM_CSC_COUNTRY_ID" description="COM_CSC_COUNTRY_ID_DESC" readonly="true" filter="unset" />
         <field name="country_name" type="text" label="COM_CSC_COUNTRY_NAME" description="COM_CSC_COUNTRY_NAME_DESC" readonly="true" filter="unset" />
-        <field name="country_code" type="text" label="COM_CSC_COUNTRY_CODE" description="COM_CSC_COUNTRY_CODE_DESC" readonly="true" filter="unset" />
-        <field name="level" type="text" label="COM_CSC_LEVEL" description="COM_CSC_LEVEL_DESC" readonly="true" filter="unset" />
-        <field name="parent_id" type="text" label="COM_CSC_PARENT_ID" description="COM_CSC_PARENT_ID_DESC" readonly="true" filter="unset" />
-        <field name="latitude" type="number" label="COM_CSC_LATITUDE" description="COM_CSC_LATITUDE_DESC" filter="raw" validate="number" min="-90" max="90" step="0.00000001" />
-        <field name="longitude" type="number" label="COM_CSC_LONGITUDE" description="COM_CSC_LONGITUDE_DESC" filter="raw" validate="number" min="-180" max="180" step="0.00000001" />
-        <field name="timezone" type="csctimezone" label="COM_CSC_TIMEZONE" description="COM_CSC_TIMEZONE_DESC">
+        <field name="country_code" type="text" class="csc-ltr" label="COM_CSC_COUNTRY_CODE" description="COM_CSC_COUNTRY_CODE_DESC" readonly="true" filter="unset" />
+        <field name="level" type="text" class="csc-ltr" label="COM_CSC_LEVEL" description="COM_CSC_LEVEL_DESC" readonly="true" filter="unset" />
+        <field name="parent_id" type="text" class="csc-ltr" label="COM_CSC_PARENT_ID" description="COM_CSC_PARENT_ID_DESC" readonly="true" filter="unset" />
+        <field name="latitude" type="number" class="csc-ltr" label="COM_CSC_LATITUDE" description="COM_CSC_LATITUDE_DESC" filter="raw" validate="number" min="-90" max="90" step="0.00000001" />
+        <field name="longitude" type="number" class="csc-ltr" label="COM_CSC_LONGITUDE" description="COM_CSC_LONGITUDE_DESC" filter="raw" validate="number" min="-180" max="180" step="0.00000001" />
+        <field name="timezone" type="csctimezone" class="csc-ltr" label="COM_CSC_TIMEZONE" description="COM_CSC_TIMEZONE_DESC">
             <option value="">JNONE</option>
             <option value="UTC">UTC</option>
         </field>
     </fieldset>
     <fieldset name="statistics" label="COM_CSC_FIELDSET_STATISTICS">
-        <field name="population" type="text" inputmode="numeric" label="COM_CSC_POPULATION" description="COM_CSC_POPULATION_DESC" maxlength="255" />
-        <field name="population_year" type="number" label="COM_CSC_POPULATION_YEAR" description="COM_CSC_POPULATION_YEAR_DESC" filter="raw" validate="number" min="0" max="65535" step="1" />
+        <field name="population" type="text" class="csc-ltr" inputmode="numeric" label="COM_CSC_POPULATION" description="COM_CSC_POPULATION_DESC" maxlength="255" />
+        <field name="population_year" type="number" class="csc-ltr" label="COM_CSC_POPULATION_YEAR" description="COM_CSC_POPULATION_YEAR_DESC" filter="raw" validate="number" min="0" max="65535" step="1" />
     </fieldset>
     <fieldset name="codes" label="COM_CSC_FIELDSET_CODES">
-        <field name="iso2" type="text" label="COM_CSC_ISO2" description="COM_CSC_ISO2_DESC" readonly="true" filter="unset" />
-        <field name="iso3166_2" type="text" label="COM_CSC_ISO3166_2" description="COM_CSC_ISO3166_2_DESC" readonly="true" filter="unset" />
-        <field name="fips_code" type="text" label="COM_CSC_FIPS_CODE" description="COM_CSC_FIPS_CODE_DESC" readonly="true" filter="unset" />
+        <field name="iso2" type="text" class="csc-ltr" label="COM_CSC_ISO2" description="COM_CSC_ISO2_DESC" readonly="true" filter="unset" />
+        <field name="iso3166_2" type="text" class="csc-ltr" label="COM_CSC_ISO3166_2" description="COM_CSC_ISO3166_2_DESC" readonly="true" filter="unset" />
+        <field name="fips_code" type="text" class="csc-ltr" label="COM_CSC_FIPS_CODE" description="COM_CSC_FIPS_CODE_DESC" readonly="true" filter="unset" />
     </fieldset>
     <fieldset name="publishing" label="JGLOBAL_FIELDSET_PUBLISHING">
-        <field name="state" type="list" label="COM_CSC_LOCAL_PUBLICATION" description="COM_CSC_LOCAL_PUBLICATION_DESC" filter="integer" validate="options">
-            <option value="1">JPUBLISHED</option>
-            <option value="0">JUNPUBLISHED</option>
-        </field>
+        <field name="created_at" type="text" class="csc-ltr" label="COM_CSC_CREATED_AT" description="COM_CSC_CREATED_AT_DESC" readonly="true" filter="unset" />
+        <field name="updated_at" type="text" class="csc-ltr" label="COM_CSC_UPDATED_AT" description="COM_CSC_UPDATED_AT_DESC" readonly="true" filter="unset" />
+        <field name="id" type="text" class="csc-ltr" label="JGRID_HEADING_ID" description="COM_CSC_ID_DESC" readonly="true" filter="integer" />
     </fieldset>
     <fieldset name="source" label="COM_CSC_FIELDSET_SOURCE">
-        <field name="translations" type="textarea" label="COM_CSC_TRANSLATIONS" description="COM_CSC_TRANSLATIONS_DESC" readonly="true" filter="unset" />
-        <field name="wikiDataId" type="text" label="COM_CSC_WIKIDATA_ID" description="COM_CSC_WIKIDATA_ID_DESC" readonly="true" filter="unset" />
-        <field name="created_at" type="text" label="COM_CSC_CREATED_AT" description="COM_CSC_CREATED_AT_DESC" readonly="true" filter="unset" />
-        <field name="updated_at" type="text" label="COM_CSC_UPDATED_AT" description="COM_CSC_UPDATED_AT_DESC" readonly="true" filter="unset" />
-        <field name="flag" type="text" label="COM_CSC_FLAG" description="COM_CSC_FLAG_DESC" readonly="true" filter="unset" />
+        <field name="wikiDataId" type="wikidata" label="COM_CSC_WIKIDATA_ID" description="COM_CSC_WIKIDATA_ID_DESC" readonly="true" filter="unset" />
+        <field name="flag" type="text" class="csc-ltr" label="COM_CSC_FLAG" description="COM_CSC_FLAG_DESC" readonly="true" filter="unset" />
     </fieldset>
 </form>

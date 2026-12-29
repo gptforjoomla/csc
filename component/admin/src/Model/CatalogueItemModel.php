@@ -42,10 +42,21 @@ abstract class CatalogueItemModel extends AdminModel
             return false;
         }
 
+        $pattern = $form->getValue('postal_code_regex');
+        if (is_string($pattern) && strpbrk($pattern, "\r\n") !== false) {
+            // A text input strips line breaks from patterns saved with the previous form.
+            $form->setFieldAttribute('postal_code_regex', 'type', 'textarea');
+            $form->setFieldAttribute('postal_code_regex', 'rows', '3');
+        }
+
         $user = Factory::getApplication()->getIdentity();
         if (!$user->authorise('core.edit.state', 'com_csc')) {
-            $form->setFieldAttribute('state', 'disabled', 'true');
-            $form->setFieldAttribute('state', 'filter', 'unset');
+            foreach (array_keys(Overrides::FLAG_DEFAULTS) as $field) {
+                if ($form->getField($field)) {
+                    $form->setFieldAttribute($field, 'disabled', 'true');
+                    $form->setFieldAttribute($field, 'filter', 'unset');
+                }
+            }
         }
         if (!$user->authorise('core.edit', 'com_csc')) {
             foreach (array_keys(Datasets::FIELDS[static::KIND]) as $field) {
@@ -53,6 +64,9 @@ abstract class CatalogueItemModel extends AdminModel
                     $form->setFieldAttribute($field, 'readonly', 'true');
                     $form->setFieldAttribute($field, 'required', 'false');
                     $form->setFieldAttribute($field, 'filter', 'unset');
+                    if ($field === 'translations') {
+                        $form->setFieldAttribute($field, 'validate', '');
+                    }
                 }
             }
         }
@@ -77,6 +91,9 @@ abstract class CatalogueItemModel extends AdminModel
         $available = $user->authorise('core.edit', 'com_csc') ? Datasets::EDITABLE[static::KIND] : [];
         if ($user->authorise('core.edit.state', 'com_csc')) {
             $available[] = 'state';
+            if (Overrides::supports(static::KIND, 'featured')) {
+                $available[] = 'featured';
+            }
         }
 
         $values = (new Overrides($this->getDatabase()))->values(static::KIND, (int) $this->getState($this->getName() . '.id'));

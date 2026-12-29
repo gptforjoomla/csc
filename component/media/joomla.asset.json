@@ -1,7 +1,7 @@
 {
   "$schema": "https://developer.joomla.org/schemas/json-schema/web_assets.json",
   "name": "com_csc",
-  "version": "6.3.0",
+  "version": "6.3.3",
   "assets": [
     {
       "name": "com_csc.location",
@@ -9,6 +9,17 @@
       "uri": "com_csc/location.js",
       "attributes": {"type": "module"},
       "dependencies": ["core"]
+    },
+    {
+      "name": "com_csc.form-ltr",
+      "type": "style",
+      "uri": "com_csc/form-ltr.css"
+    },
+    {
+      "name": "com_csc.map-link",
+      "type": "script",
+      "uri": "com_csc/map-link.js",
+      "attributes": {"type": "module"}
     }
   ]
 }

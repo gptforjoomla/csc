@@ -98,25 +98,25 @@ final class Datasets
         'countries' => [
             'name', 'native', 'capital', 'latitude', 'longitude', 'area_sq_km', 'population', 'gdp', 'phonecode',
             'currency', 'currency_name', 'currency_symbol', 'tld', 'nationality', 'postal_code_format',
-            'postal_code_regex', 'emoji', 'emojiU',
+            'postal_code_regex', 'emoji', 'emojiU', 'translations',
         ],
         'states' => [
             'name', 'native', 'type', 'type_local', 'latitude', 'longitude', 'population', 'population_year',
-            'timezone',
+            'timezone', 'translations',
         ],
         'cities' => [
             'name', 'native', 'type', 'type_local', 'latitude', 'longitude', 'population', 'population_year',
-            'timezone',
+            'timezone', 'translations',
         ],
         'regions' => [
-            'name',
+            'name', 'translations',
         ],
         'subregions' => [
-            'name',
+            'name', 'translations',
         ],
         'counties' => [
             'name', 'native', 'type', 'type_local', 'latitude', 'longitude', 'population', 'population_year',
-            'timezone',
+            'timezone', 'translations',
         ],
         'postcodes' => [
             'locality_name', 'type', 'latitude', 'longitude',
