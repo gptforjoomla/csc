@@ -7,6 +7,7 @@ namespace Gptforjoomla\Component\Csc\Administrator\Model;
 use Gptforjoomla\Component\Csc\Administrator\Service\Datasets;
 use Gptforjoomla\Component\Csc\Administrator\Service\Overrides;
 use Gptforjoomla\Component\Csc\Administrator\Service\Publication;
+use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\CMS\MVC\Model\ListModel;
 use Joomla\Database\ParameterType;
@@ -17,6 +18,13 @@ use Joomla\Database\QueryInterface;
 abstract class CatalogueModel extends ListModel
 {
     protected const KIND = '';
+
+    private const GEOGRAPHIC_FILTERS = [
+        'region_id' => ['countries', 'subregions'],
+        'subregion_id' => ['countries'],
+        'country_id' => ['states', 'counties', 'cities', 'postcodes'],
+        'state_id' => ['counties', 'cities', 'postcodes'],
+    ];
 
     public function __construct($config = [], ?MVCFactoryInterface $factory = null)
     {
@@ -37,12 +45,66 @@ abstract class CatalogueModel extends ListModel
     protected function populateState($ordering = 'a.name', $direction = 'ASC'): void
     {
         parent::populateState($ordering, $direction);
+
+        if (!$this->context) {
+            return;
+        }
+
+        $app = Factory::getApplication();
+        $key = $this->context . '.filter';
+        $saved = (array) $app->getUserState($key, []);
+        $filters = $saved;
+
+        foreach (self::GEOGRAPHIC_FILTERS as $field => $kinds) {
+            if (!in_array(static::KIND, $kinds, true)) {
+                continue;
+            }
+
+            $value = $this->state->get('filter.' . $field);
+            $ids = Datasets::filterIds($value);
+            if ($field === 'state_id' && $ids !== []) {
+                $ids = $this->filterStatesByCountry($ids, $filters['country_id'] ?? []);
+            }
+
+            $this->setState('filter.' . $field, $ids);
+            if ($value !== null || $ids !== []) {
+                $filters[$field] = $ids;
+            }
+        }
+
+        // Bind the normalized selections to Search Tools and discard states from deselected countries.
+        if ($filters !== $saved) {
+            $app->setUserState($key, $filters);
+        }
+    }
+
+    /**
+     * Retain selected states that belong to one of the selected countries.
+     *
+     * @param list<int> $states Selected state IDs.
+     * @param list<int> $countries Selected country IDs.
+     * @return list<int> State IDs still available in the filter.
+     */
+    private function filterStatesByCountry(array $states, array $countries): array
+    {
+        if ($countries === []) {
+            return [];
+        }
+
+        $db = $this->getDatabase();
+        $query = $db->getQuery(true)->select($db->quoteName('id'))
+            ->from($db->quoteName(Datasets::table('states')))
+            ->whereIn($db->quoteName('id'), $states, ParameterType::INTEGER)
+            ->whereIn($db->quoteName('country_id'), $countries, ParameterType::INTEGER);
+
+        return Datasets::filterIds($db->setQuery($query)->loadColumn());
     }
 
     protected function getStoreId($id = ''): string
     {
         foreach (['search', 'published', 'featured', 'region_id', 'subregion_id', 'country_id', 'state_id', 'city'] as $name) {
-            $id .= ':' . $this->getState('filter.' . $name);
+            $value = $this->getState('filter.' . $name);
+            $id .= ':' . (isset(self::GEOGRAPHIC_FILTERS[$name]) ? implode(',', Datasets::filterIds($value)) : $value);
         }
 
         return parent::getStoreId($id);
@@ -125,31 +187,25 @@ abstract class CatalogueModel extends ListModel
             $published = (int) $published;
             $query->where('(' . $effective . ') = :published')->bind(':published', $published, ParameterType::INTEGER);
         }
-        $regionId = (int) $this->getState('filter.region_id');
-        if ($regionId > 0 && in_array($kind, ['countries', 'subregions'], true)) {
-            $query->where('a.region_id = :region_id')->bind(':region_id', $regionId, ParameterType::INTEGER);
-        }
-
-        $subregionId = (int) $this->getState('filter.subregion_id');
-        if ($subregionId > 0 && $kind === 'countries') {
-            $query->where('a.subregion_id = :subregion_id')->bind(':subregion_id', $subregionId, ParameterType::INTEGER);
-        }
-
-        $country = (int) $this->getState('filter.country_id');
-        if ($country > 0 && in_array($kind, ['states', 'counties', 'cities', 'postcodes'], true)) {
-            $query->where('a.country_id = :country')->bind(':country', $country, ParameterType::INTEGER);
-        }
-
-        $region = (int) $this->getState('filter.state_id');
-        if ($region > 0 && in_array($kind, ['counties', 'cities', 'postcodes'], true)) {
-            if ($kind === 'counties') {
-                $query->where('(a.state_id = :region OR EXISTS (SELECT 1 FROM #__csc_county_states link'
-                    . ' WHERE link.county_id = a.id AND link.state_id = :membership))')
-                    ->bind(':membership', $region, ParameterType::INTEGER);
-            } else {
-                $query->where('a.state_id = :region');
+        foreach (self::GEOGRAPHIC_FILTERS as $field => $kinds) {
+            if (!in_array($kind, $kinds, true)) {
+                continue;
             }
-            $query->bind(':region', $region, ParameterType::INTEGER);
+
+            $ids = Datasets::filterIds($this->getState('filter.' . $field));
+            if ($ids === []) {
+                continue;
+            }
+
+            if ($kind === 'counties' && $field === 'state_id') {
+                // A county can belong to a selected state directly or through its state memberships.
+                $directStates = implode(', ', $query->bindArray($ids, ParameterType::INTEGER));
+                $memberStates = implode(', ', $query->bindArray($ids, ParameterType::INTEGER));
+                $query->where('(a.state_id IN (' . $directStates . ') OR EXISTS (SELECT 1 FROM #__csc_county_states link'
+                    . ' WHERE link.county_id = a.id AND link.state_id IN (' . $memberStates . ')))');
+            } else {
+                $query->whereIn($db->quoteName('a.' . $field), $ids, ParameterType::INTEGER);
+            }
         }
 
         $order = (string) $this->getState('list.ordering', 'a.name');

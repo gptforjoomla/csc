@@ -158,6 +158,31 @@ final class Datasets
         return $parts;
     }
 
+    /**
+     * Normalize saved single values and submitted multi-select values to unique positive IDs.
+     *
+     * @param mixed $value The stored or submitted filter value.
+     * @return list<int> Selected identifiers in a stable order.
+     */
+    public static function filterIds(mixed $value): array
+    {
+        $ids = [];
+        foreach ((array) $value as $item) {
+            if (!is_int($item) && !is_string($item)) {
+                continue;
+            }
+
+            $id = filter_var($item, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($id !== false) {
+                $ids[$id] = $id;
+            }
+        }
+
+        ksort($ids, SORT_NUMERIC);
+
+        return array_values($ids);
+    }
+
     public static function detail(DatabaseInterface $db, string $kind, int|array $id): ?object
     {
         $key = self::identifier($kind, $id);

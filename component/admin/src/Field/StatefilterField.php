@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gptforjoomla\Component\Csc\Administrator\Field;
 
+use Gptforjoomla\Component\Csc\Administrator\Service\Datasets;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Field\ListField;
 use Joomla\Database\DatabaseInterface;
@@ -18,8 +19,8 @@ final class StatefilterField extends ListField
     protected function getOptions(): array
     {
         $options = parent::getOptions();
-        $country = (int) $this->form->getValue('country_id', 'filter');
-        if ($country < 1) {
+        $countries = Datasets::filterIds($this->form->getValue('country_id', 'filter'));
+        if ($countries === []) {
             return $options;
         }
 
@@ -28,8 +29,7 @@ final class StatefilterField extends ListField
             ->select($db->quoteName('id', 'value'))
             ->select($db->quoteName('name', 'text'))
             ->from($db->quoteName('#__csc_states'))
-            ->where('country_id = :country')
-            ->bind(':country', $country, ParameterType::INTEGER)
+            ->whereIn($db->quoteName('country_id'), $countries, ParameterType::INTEGER)
             ->order($db->quoteName('name') . ', ' . $db->quoteName('id'));
 
         return array_merge($options, $db->setQuery($query)->loadObjectList());
