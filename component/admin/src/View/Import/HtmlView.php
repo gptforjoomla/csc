@@ -21,7 +21,6 @@ final class HtmlView extends BaseHtmlView
     protected ?array $job = null;
     protected ?object $schedule = null;
     protected bool $canManageSchedule = false;
-    protected bool $consoleEnabled = false;
 
     public function display($tpl = null): void
     {
@@ -34,7 +33,6 @@ final class HtmlView extends BaseHtmlView
         $db = Factory::getContainer()->get(DatabaseInterface::class);
         $queue = new ImportQueue($db, (string) $app->get('tmp_path'));
         $this->job = $queue->status(true);
-        $this->consoleEnabled = PluginHelper::isEnabled('console', 'csc');
 
         if (ComponentHelper::isEnabled('com_scheduler')) {
             $this->canManageSchedule = $user->authorise('core.manage', 'com_scheduler');

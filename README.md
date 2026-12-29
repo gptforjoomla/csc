@@ -16,7 +16,7 @@ CSC installs and enables the **CSC geographic import** task in Joomla Scheduled 
 
     php /path/to/joomla/cli/joomla.php scheduler:run --all
 
-The task runs only from the command line so a full import can finish outside the hosting web request limit. The older `csc:import` command is still available through the Console - CSC background import plugin. Both entry points share one queue lock. For imports from GitHub, the CLI needs PHP cURL and HTTPS access to GitHub and its release asset CDN.
+The task runs only from the command line so a full import can finish outside the hosting web request limit. If the host has an older cron dedicated to CSC, replace that cron with the shared Joomla command above when upgrading. For imports from GitHub, the CLI needs PHP cURL and HTTPS access to GitHub and its release asset CDN.
 
 From the import page, select **Import from GitHub** to queue the latest published MySQL world export, or upload the full upstream `world.sql` or `world.sql.gz` file. Uploads are subject to PHP and web server upload limits. The worker streams the file, checks the MySQL dump footer and gzip integrity, and validates all records and their references before replacing the eight reference tables. The status shows download percentage, the number of staged rows, and each phase. A failed import keeps the previous snapshot, and local changes are stored separately from source rows.
 
@@ -68,7 +68,7 @@ By default, the field stores one JSON value with the country code and upstream n
 
 Select the levels to display using one group of checkboxes: region, subregion, country, state and city. A subregion includes the region picker. A state or city includes the country picker. When both regional and country pickers are displayed, the selection filters the countries. The default displays country, state and city. If the state picker is hidden, the city picker searches the whole country and still stores the selected city's source state ID where available.
 
-Pickers are searchable. Choose a reference name, local name, both names, or the translation in the active site language. The translation uses the request locale and then its base language before falling back to the local or reference name. City lookup returns up to 100 matches per search.
+Pickers are searchable. Choose a reference name, local name, both names, or the translation in the current Joomla language. It uses the administrator language in the backend and the active site language in the frontend. A missing locale and base-language translation falls back to the reference name. City lookup returns up to 100 matches per search.
 
 Region and subregion selections store source IDs under the JSON keys region and subregion. The component service offers getRegions(), getSubregions($region) and resolveRegion($region, $subregion) for other extensions. For standalone forms, the pickers attribute takes a comma-separated list such as region,subregion,country,city. The name_display attribute takes name, native, name_native or translation.
 

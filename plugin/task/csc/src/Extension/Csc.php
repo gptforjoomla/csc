@@ -49,7 +49,9 @@ final class Csc extends CMSPlugin implements SubscriberInterface
         $lang = $app->getLanguage();
 
         if (!$app->isClient('cli')) {
-            $this->logTask($lang->_('PLG_TASK_CSC_IMPORT_CLI_REQUIRED'), 'warning');
+            $message = $lang->_('PLG_TASK_CSC_IMPORT_CLI_REQUIRED');
+            $this->snapshot['output'] = $message;
+            $this->logTask($message, 'warning');
 
             return Status::NO_RUN;
         }

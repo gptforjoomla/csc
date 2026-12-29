@@ -347,17 +347,22 @@ final class Locations
             return $name;
         }
 
-        $fallback = $name;
-        if (isset(Datasets::FIELDS[$kind]['native'])) {
+        if ($display !== 'translation') {
+            if (!isset(Datasets::FIELDS[$kind]['native'])) {
+                return $name;
+            }
             $native = Overrides::column($db, $query, $kind, $alias, 'native');
             if ($display === 'name_native') {
                 return "CASE WHEN $native IS NULL OR $native = '' OR $native = $name THEN $name"
                     . " ELSE CONCAT($name, ' · ', $native) END";
             }
-            $fallback = "COALESCE(NULLIF($native, ''), $name)";
+
+            return "COALESCE(NULLIF($native, ''), $name)";
         }
-        if ($display !== 'translation' || !preg_match('/^[a-z]{2,8}(?:-[a-z0-9]{1,8}){0,3}$/iD', $language)) {
-            return $fallback;
+
+        // A missing translation falls back to the reference name, which can differ from the native script.
+        if (!preg_match('/^[a-z]{2,8}(?:-[a-z0-9]{1,8}){0,3}$/iD', $language)) {
+            return $name;
         }
 
         $local = Overrides::column($db, $query, $kind, $alias, 'translations');
@@ -370,6 +375,6 @@ final class Locations
             $variants[] = "CASE WHEN JSON_TYPE($entry) = 'STRING' THEN NULLIF(JSON_UNQUOTE($entry), '') END";
         }
 
-        return 'COALESCE(' . implode(', ', [...$variants, $fallback]) . ')';
+        return 'COALESCE(' . implode(', ', [...$variants, $name]) . ')';
     }
 }

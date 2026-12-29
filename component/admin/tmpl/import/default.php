@@ -27,13 +27,11 @@ $active = in_array($this->job['phase'] ?? '', ImportQueue::ACTIVE, true);
                     <a href="<?php echo Route::_('index.php?option=com_scheduler&view=tasks'); ?>"><?php echo Text::_('COM_CSC_IMPORT_SCHEDULE_MANAGE'); ?></a>
                 <?php endif; ?>
             </p>
-            <details class="mb-3" <?php echo $this->schedule->last_execution === null && !$this->consoleEnabled ? 'open' : ''; ?>>
+            <details class="mb-3" <?php echo $this->schedule->last_execution === null ? 'open' : ''; ?>>
                 <summary><?php echo Text::_('COM_CSC_IMPORT_SCHEDULE_SETUP'); ?></summary>
                 <p class="mb-1"><?php echo Text::_('COM_CSC_IMPORT_SCHEDULE_CRON'); ?></p>
                 <code class="text-break"><?php echo $this->escape('php ' . escapeshellarg(JPATH_ROOT . '/cli/joomla.php') . ' scheduler:run --all'); ?></code>
             </details>
-        <?php elseif ($this->consoleEnabled) : ?>
-            <p><?php echo Text::_('COM_CSC_IMPORT_CONSOLE_ACTIVE'); ?> <code>php cli/joomla.php csc:import</code></p>
         <?php else : ?>
             <p class="alert alert-warning"><?php echo Text::_('COM_CSC_IMPORT_SCHEDULE_DISABLED'); ?></p>
         <?php endif; ?>

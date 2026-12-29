@@ -62,7 +62,6 @@ if (!mkdir($temporary)) {
 
 $component = $temporary . '/com_csc.zip';
 $plugin = $temporary . '/plg_fields_csc.zip';
-$console = $temporary . '/plg_console_csc.zip';
 $task = $temporary . '/plg_task_csc.zip';
 $package = $output . '/pkg_csc-' . $manifest->version . '.zip';
 try {
@@ -84,14 +83,6 @@ try {
         'language' => $pluginSource . '/language',
         'LICENSE.txt' => $root . '/LICENSE.txt',
     ]);
-    $consoleSource = $root . '/plugin/console/csc';
-    buildZip($console, [
-        'csc.xml' => $consoleSource . '/csc.xml',
-        'services' => $consoleSource . '/services',
-        'src' => $consoleSource . '/src',
-        'language' => $consoleSource . '/language',
-        'LICENSE.txt' => $root . '/LICENSE.txt',
-    ]);
     $taskSource = $root . '/plugin/task/csc';
     buildZip($task, [
         'csc.xml' => $taskSource . '/csc.xml',
@@ -108,13 +99,12 @@ try {
         'language' => $root . '/package/language',
         'packages/com_csc.zip' => $component,
         'packages/plg_fields_csc.zip' => $plugin,
-        'packages/plg_console_csc.zip' => $console,
         'packages/plg_task_csc.zip' => $task,
         'LICENSE.txt' => $root . '/LICENSE.txt',
         'DATA-NOTICE.md' => $root . '/DATA-NOTICE.md',
     ]);
 } finally {
-    foreach ([$component, $plugin, $console, $task] as $archive) {
+    foreach ([$component, $plugin, $task] as $archive) {
         if (is_file($archive)) {
             unlink($archive);
         }
