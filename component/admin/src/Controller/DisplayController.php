@@ -13,12 +13,13 @@ use Joomla\CMS\Router\Route;
 
 final class DisplayController extends BaseController
 {
-    protected $default_view = 'regions';
+    protected $default_view = 'dashboard';
 
     public function display($cachable = false, $urlparams = [])
     {
         $view = $this->input->getCmd('view', $this->default_view);
-        if ($view === 'locations' || (in_array($view, ['regions', 'countries'], true) && $this->input->getCmd('kind'))) {
+        if ($view === 'locations'
+            || (in_array($view, [$this->default_view, 'regions', 'countries'], true) && $this->input->getCmd('kind'))) {
             $kind = $this->input->getCmd('kind', 'countries');
             $view = isset(Datasets::ALL[$kind]) ? $kind : 'countries';
             $this->input->set('view', $view);

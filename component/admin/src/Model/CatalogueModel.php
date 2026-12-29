@@ -10,6 +10,7 @@ use Gptforjoomla\Component\Csc\Administrator\Service\Publication;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\CMS\MVC\Model\ListModel;
 use Joomla\Database\ParameterType;
+use Joomla\Database\QueryInterface;
 
 \defined('_JEXEC') || die;
 
@@ -69,14 +70,10 @@ abstract class CatalogueModel extends ListModel
         } elseif ($kind === 'subregions') {
             $query->leftJoin('#__csc_regions r ON r.id = a.region_id');
             $query->select(Overrides::column($db, $query, 'regions', 'r', 'name') . ' AS region_name');
-        } elseif ($kind !== 'regions') {
-            $query->leftJoin('#__csc_countries c ON c.id = a.country_id');
-            $query->select(Overrides::column($db, $query, 'countries', 'c', 'name') . ' AS country_name');
+        } elseif (!in_array($kind, ['regions', 'cities'], true)) {
+            $this->selectParentNames($query);
             if ($kind === 'states') {
                 $query->select($db->quoteName('a.iso3166_2'));
-            } else {
-                $query->leftJoin('#__csc_states s ON s.id = a.state_id');
-                $query->select(Overrides::column($db, $query, 'states', 's', 'name') . ' AS state_name');
             }
         }
 
@@ -157,11 +154,11 @@ abstract class CatalogueModel extends ListModel
 
         $order = (string) $this->getState('list.ordering', 'a.name');
         $direction = strtoupper((string) $this->getState('list.direction')) === 'DESC' ? 'DESC' : 'ASC';
-        $sort = ['a.name' => $name, 'a.native' => $native, 'a.state' => 'effective_state', 'a.id' => 'a.id'];
+        $sort = ['a.name' => $name, 'a.native' => $native, 'a.state' => $effective, 'a.id' => 'a.id'];
         if (in_array($kind, Datasets::FEATURED, true)) {
             $featured = Overrides::column($db, $query, $kind, 'a', 'featured');
             $query->select($featured . ' AS featured');
-            $sort['a.featured'] = 'featured';
+            $sort['a.featured'] = $featured;
 
             $featuredFilter = $this->getState('filter.featured');
             if (in_array((string) $featuredFilter, ['0', '1'], true)) {
@@ -172,5 +169,23 @@ abstract class CatalogueModel extends ListModel
         $query->order(($sort[$order] ?? $name) . ' ' . $direction)->order('a.id ASC');
 
         return $query;
+    }
+
+    /**
+     * Load the effective parent names for display without using them to filter the list.
+     *
+     * @param QueryInterface $query The catalogue query with its source table aliased as a.
+     * @return void
+     */
+    protected function selectParentNames(QueryInterface $query): void
+    {
+        $db = $this->getDatabase();
+        $query->leftJoin('#__csc_countries c ON c.id = a.country_id');
+        $query->select(Overrides::column($db, $query, 'countries', 'c', 'name') . ' AS country_name');
+
+        if (static::KIND !== 'states') {
+            $query->leftJoin('#__csc_states s ON s.id = a.state_id');
+            $query->select(Overrides::column($db, $query, 'states', 's', 'name') . ' AS state_name');
+        }
     }
 }

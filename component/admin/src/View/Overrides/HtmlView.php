@@ -16,10 +16,27 @@ final class HtmlView extends ListView
 {
     protected $option = 'com_csc';
     protected $supportsBatch = false;
+    protected bool $hasRestorableItems = false;
 
     protected function addToolbar(): void
     {
         ToolbarHelper::title(Text::_('COM_CSC_OVERRIDES'), 'history');
+
+        foreach ($this->items ?: [] as $item) {
+            if ($this->canRestore($item)) {
+                $this->hasRestorableItems = true;
+                break;
+            }
+        }
+
+        if ($this->hasRestorableItems) {
+            $this->getDocument()->getToolbar()
+                ->confirmButton('restore', 'COM_CSC_RESTORE_SELECTED', 'overrides.restoreSelected')
+                ->icon('icon-undo')
+                ->message('COM_CSC_RESTORE_SELECTED_CONFIRM')
+                ->listCheck(true);
+            $this->getDocument()->getWebAssetManager()->useScript('multiselect');
+        }
     }
 
     protected function fieldLabel(string $field): string

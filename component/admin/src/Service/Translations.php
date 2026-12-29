@@ -27,19 +27,23 @@ final class Translations
     }
 
     /**
-     * Apply editable translations while preserving other values in imported legacy data.
+     * Apply editable translations, ignoring blank rows and preserving other imported values.
      *
      * @param array $rows Language and name rows from the validated edit form.
      * @param string|null $stored Current JSON from the effective source or local record.
      * @return string|object|null JSON-compatible value for the local override.
-     * @throws \InvalidArgumentException If a row has an empty value or repeats a language.
+     * @throws \InvalidArgumentException If a row is incomplete or repeats a language.
      */
     public static function applyRows(array $rows, ?string $stored): string|object|null
     {
         $names = [];
         foreach ($rows as $row) {
-            $language = $row['language'] ?? null;
-            $name = $row['name'] ?? null;
+            $language = $row['language'] ?? '';
+            $name = $row['name'] ?? '';
+            if (is_string($language) && trim($language) === '' && is_string($name) && trim($name) === '') {
+                continue;
+            }
+
             if (!is_string($language) || !is_string($name) || trim($language) === '' || trim($name) === '') {
                 throw new \InvalidArgumentException(Text::_('COM_CSC_TRANSLATIONS_INVALID_ROW'));
             }

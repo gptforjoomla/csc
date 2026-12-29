@@ -30,6 +30,9 @@ $value = static fn ($value, $field) => match (true) {
                 <caption class="visually-hidden"><?php echo Text::_('COM_CSC_OVERRIDES'); ?></caption>
                 <thead>
                     <tr>
+                        <?php if ($this->hasRestorableItems) : ?>
+                            <td class="w-1 text-center"><?php echo HTMLHelper::_('grid.checkall'); ?></td>
+                        <?php endif; ?>
                         <th scope="col"><?php echo HTMLHelper::_('searchtools.sort', 'COM_CSC_DATASET', 'o.dataset', $direction, $order); ?></th>
                         <th scope="col"><?php echo HTMLHelper::_('searchtools.sort', 'COM_CSC_RECORD', 'o.record_key', $direction, $order); ?></th>
                         <th scope="col"><?php echo HTMLHelper::_('searchtools.sort', 'COM_CSC_FIELD', 'o.field', $direction, $order); ?></th>
@@ -42,8 +45,22 @@ $value = static fn ($value, $field) => match (true) {
                 </thead>
                 <tbody>
                     <?php foreach ($this->items as $index => $item) : ?>
-                        <?php $label = $item->record_name ?: '#' . $item->record_key; ?>
+                        <?php
+                        $label = $item->record_name ?: '#' . $item->record_key;
+                        $fieldLabel = $this->fieldLabel($item->field);
+                        $canRestore = $this->canRestore($item);
+                        ?>
                         <tr>
+                            <?php if ($this->hasRestorableItems) : ?>
+                                <td class="text-center">
+                                    <?php if ($canRestore) : ?>
+                                        <?php
+                                        $key = implode(':', [$item->dataset, (int) $item->record_key, $item->field]);
+                                        echo HTMLHelper::_('grid.id', $index, $this->escape($key), false, 'cid', 'cb', $label . ' / ' . $fieldLabel);
+                                        ?>
+                                    <?php endif; ?>
+                                </td>
+                            <?php endif; ?>
                             <td><?php echo $this->escape(isset(Datasets::LABELS[$item->dataset]) ? Text::_(Datasets::LABELS[$item->dataset]) : $item->dataset); ?></td>
                             <th scope="row">
                                 <?php if ($item->source_exists && isset(Datasets::ITEM[$item->dataset])) : ?>
@@ -54,13 +71,13 @@ $value = static fn ($value, $field) => match (true) {
                                     <?php echo $this->escape((string) $label); ?>
                                 <?php endif; ?>
                             </th>
-                            <td><?php echo $this->escape($this->fieldLabel($item->field)); ?></td>
+                            <td><?php echo $this->escape($fieldLabel); ?></td>
                             <td class="text-break"><?php echo $this->escape($item->source_exists ? $value($item->reference, $item->field) : Text::_('COM_CSC_SOURCE_MISSING')); ?></td>
                             <td class="text-break"><?php echo $this->escape($value($item->value, $item->field)); ?></td>
                             <td><?php echo $this->escape($item->editor ?: ((int) $item->modified_by ? '#' . $item->modified_by : Text::_('COM_CSC_SYSTEM'))); ?></td>
                             <td><?php echo HTMLHelper::_('date', $item->modified_at, Text::_('DATE_FORMAT_LC6')); ?></td>
                             <td>
-                                <?php if ($this->canRestore($item)) : ?>
+                                <?php if ($canRestore) : ?>
                                     <button class="btn btn-sm btn-outline-secondary" type="submit" form="csc-restore-<?php echo (int) $index; ?>">
                                         <?php echo Text::_('COM_CSC_RESTORE_VALUE'); ?>
                                     </button>
@@ -75,6 +92,7 @@ $value = static fn ($value, $field) => match (true) {
     <?php endif; ?>
 
     <input type="hidden" name="task" value="">
+    <input type="hidden" name="boxchecked" value="0">
     <?php echo HTMLHelper::_('form.token'); ?>
 </form>
 <?php foreach ($this->items ?: [] as $index => $item) : ?>

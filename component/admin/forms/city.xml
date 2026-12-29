@@ -8,9 +8,6 @@
         <field name="native" type="text" label="COM_CSC_NATIVE" description="COM_CSC_NATIVE_DESC" maxlength="255" />
         <field name="type" type="text" label="COM_CSC_TYPE" description="COM_CSC_TYPE_DESC" maxlength="191" />
         <field name="type_local" type="text" label="COM_CSC_TYPE_LOCAL" description="COM_CSC_TYPE_LOCAL_DESC" maxlength="191" />
-        <field name="translations" type="csctranslations" label="COM_CSC_TRANSLATIONS" description="COM_CSC_TRANSLATIONS_DESC"
-            formsource="administrator/components/com_csc/forms/translation.xml" layout="joomla.form.field.subform.repeatable-table"
-            multiple="true" buttons="add,remove" validate="subform" />
         <field name="state" type="list" class="form-select-color-state" label="COM_CSC_LOCAL_PUBLICATION" description="COM_CSC_LOCAL_PUBLICATION_DESC" filter="integer" validate="options">
             <option value="1">JPUBLISHED</option>
             <option value="0">JUNPUBLISHED</option>
@@ -20,6 +17,11 @@
             <option value="0">JNO</option>
             <option value="1">JYES</option>
         </field>
+    </fieldset>
+    <fieldset name="translations" label="COM_CSC_TRANSLATIONS">
+        <field name="translations" type="csctranslations" label="COM_CSC_TRANSLATIONS" description="COM_CSC_TRANSLATIONS_DESC"
+            formsource="administrator/components/com_csc/forms/translation.xml" layout="joomla.form.field.subform.repeatable-table"
+            multiple="true" buttons="add,remove" validate="subform" />
     </fieldset>
     <fieldset name="geography" label="COM_CSC_FIELDSET_GEOGRAPHY">
         <field name="country_id" type="text" class="csc-ltr" label="COM_CSC_COUNTRY_ID" description="COM_CSC_COUNTRY_ID_DESC" readonly="true" filter="unset" />

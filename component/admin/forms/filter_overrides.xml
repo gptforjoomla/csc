@@ -15,8 +15,8 @@
     </fields>
     <fields name="list">
         <field name="fullordering" type="list" label="JGLOBAL_SORT_BY" default="o.modified_at DESC" onchange="this.form.submit()">
-            <option value="o.modified_at DESC">JGLOBAL_MODIFIED_DESC</option>
-            <option value="o.modified_at ASC">JGLOBAL_MODIFIED_ASC</option>
+            <option value="o.modified_at DESC">COM_CSC_MODIFIED_AT_SORT_DESC</option>
+            <option value="o.modified_at ASC">COM_CSC_MODIFIED_AT_SORT_ASC</option>
             <option value="o.dataset ASC">COM_CSC_DATASET</option>
             <option value="o.record_key ASC">COM_CSC_RECORD</option>
             <option value="o.field ASC">COM_CSC_FIELD</option>

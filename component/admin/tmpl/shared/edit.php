@@ -34,12 +34,21 @@ use Joomla\CMS\Router\Route;
         <?php echo HTMLHelper::_('uitab.startTabSet', $tabs, ['active' => 'identity', 'recall' => true, 'breakpoint' => 768]); ?>
         <?php foreach ($this->form->getFieldsets() as $fieldset) : ?>
             <?php echo HTMLHelper::_('uitab.addTab', $tabs, $fieldset->name, Text::_($fieldset->label)); ?>
+            <?php if ($fieldset->name === 'translations') : ?>
+                <?php $translations = $this->form->getField('translations'); ?>
+                <div class="hide-aware-inline-help d-none mb-2">
+                    <small class="form-text"><?php echo Text::_($translations->description); ?></small>
+                </div>
+                <?php echo $translations->input; ?>
+                <?php echo HTMLHelper::_('uitab.endTab'); ?>
+                <?php continue; ?>
+            <?php endif; ?>
             <?php $showSidebar = $fieldset->name === 'identity'; ?>
             <?php if ($showSidebar) : ?>
                 <div class="row">
                     <div class="col-lg-9">
             <?php endif; ?>
-            <fieldset class="options-form">
+            <fieldset class="<?php echo $showSidebar ? 'adminform' : 'options-form'; ?>">
                 <legend class="visually-hidden"><?php echo Text::_($fieldset->label); ?></legend>
                 <?php foreach ($this->form->getFieldset($fieldset->name) as $field) : ?>
                     <?php if (!in_array($field->fieldname, [$heading->fieldname, 'native', 'state', 'featured'], true)) : ?>

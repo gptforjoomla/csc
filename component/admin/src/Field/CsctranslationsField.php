@@ -14,7 +14,7 @@ final class CsctranslationsField extends SubformField
     protected $type = 'Csctranslations';
 
     /**
-     * Bind the stored language-to-name map while retaining rows from previous form submissions.
+     * Bind stored or submitted translations and start an empty editor with one blank row.
      *
      * @param \SimpleXMLElement $element Field definition.
      * @param mixed $value Stored JSON or submitted rows.
@@ -23,7 +23,13 @@ final class CsctranslationsField extends SubformField
      */
     public function setup(\SimpleXMLElement $element, $value, $group = null): bool
     {
-        return parent::setup($element, is_string($value) ? Translations::rows($value) : $value, $group);
+        $initialized = parent::setup($element, is_string($value) ? Translations::rows($value) : $value, $group);
+
+        if ($initialized && !$this->readonly && !$this->value) {
+            $this->value = [['language' => '', 'name' => '']];
+        }
+
+        return $initialized;
     }
 
     /**

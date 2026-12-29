@@ -239,12 +239,40 @@ final class Overrides
     /** Remove one local value so the reference value is used again. */
     public function restore(string $kind, int $id, string $field): void
     {
-        if (!self::supports($kind, $field)) {
-            throw new \InvalidArgumentException('Invalid CSC override field.');
+        $this->restoreMany([[$kind, $id, $field]]);
+    }
+
+    /**
+     * Remove the selected local overrides in one statement, leaving reference records intact.
+     *
+     * @param list<array{string, int, string}> $rows Selected datasets, record IDs, and field names.
+     * @return int Number of local values removed.
+     * @throws \InvalidArgumentException If a dataset, ID, or field cannot be restored.
+     */
+    public function restoreMany(array $rows): int
+    {
+        if ($rows === []) {
+            return 0;
         }
 
-        $key = implode(':', Datasets::identifier($kind, $id));
-        $this->delete($kind, $key, $field);
+        $db = $this->db;
+        $query = $db->getQuery(true)->delete($db->quoteName('#__csc_overrides'));
+        $keys = [];
+        foreach ($rows as [$kind, $id, $field]) {
+            if (!self::supports($kind, $field)) {
+                throw new \InvalidArgumentException('Invalid CSC override field.');
+            }
+
+            $key = implode(':', Datasets::identifier($kind, $id));
+            $keys[] = '(' . implode(', ', $query->bindArray([$kind, $key, $field], ParameterType::STRING)) . ')';
+        }
+
+        // Match the complete primary key so selected fields cannot delete other local values.
+        $columns = $db->quoteName(['dataset', 'record_key', 'field']);
+        $query->where('(' . implode(', ', $columns) . ') IN (' . implode(', ', $keys) . ')');
+        $db->setQuery($query)->execute();
+
+        return $db->getAffectedRows();
     }
 
     private function delete(string $kind, string $key, string $field): void

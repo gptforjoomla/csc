@@ -12,7 +12,7 @@
             <option value="1">JPUBLISHED</option>
             <option value="0">JUNPUBLISHED</option>
         </field>
-        <field name="country_id" type="sql" label="COM_CSC_COUNTRY" key_field="value" value_field="text" onchange="this.form.submit()"
+        <field name="country_id" layout="joomla.form.field.list-fancy-select" type="sql" label="COM_CSC_COUNTRY" key_field="value" value_field="text" onchange="this.form.submit()"
             query="SELECT id AS value, name AS text FROM #__csc_countries ORDER BY name, id">
             <option value="">COM_CSC_SELECT_COUNTRY</option>
         </field>
