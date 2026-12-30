@@ -41,14 +41,16 @@ final class CsclocationField extends FormField
         $visible = array_fill_keys($pickers, true);
         $format = (string) $this->element['country_format'];
         $format = in_array($format, Locations::COUNTRY_FORMATS, true) ? $format : 'iso2';
-        $scalar = count($pickers) === 1 && (string) $this->element['storage_shape'] === 'scalar';
-        $localStorage = $parentId || ($scalar && $pickers !== ['country']);
+        $scalar = count($pickers) === 1;
         $display = (string) $this->element['name_display'] ?: 'native';
         $language = $lang->getTag();
         $featuredCountries = (string) $this->element['featured_countries_first'] === '1';
         $featuredStates = (string) $this->element['featured_states_first'] === '1';
         $featuredCities = (string) $this->element['featured_cities_first'] === '1';
         $raw = is_scalar($this->value) ? (string) $this->value : '';
+        $manualCity = isset($visible['city']) ? LocationValue::readManualCity($raw) : null;
+        $allowManualCity = isset($visible['city']) && (string) $this->element['allow_manual_city'] === '1';
+        $localStorage = $parentId || ($scalar && $pickers !== ['country']) || $manualCity !== null;
         $own = $localStorage ? LocationField::selection($raw, $this->element, $pickers, $service) : null;
         $values = ($parents ?? []) + ($own ?? []);
         $location = $localStorage ? null : $service->readValue($raw, $scalar ? $format : '');
@@ -57,6 +59,10 @@ final class CsclocationField extends FormField
             ? LocationField::labels($values, $service, false, $display, $language)
             : ($location ? $service->resolve(...[...$location, 'published' => false, 'display' => $display, 'language' => $language]) : null);
         $choices = array_fill_keys($pickers, []);
+        if ($manualCity !== null) {
+            $selected['city'] = LocationValue::CITY_TEXT_PREFIX . $manualCity;
+            $choices['city'][$selected['city']] = ['text' => $manualCity];
+        }
 
         if (isset($visible['country'])) {
             foreach ($service->getCountryOptions($featuredCountries, $display, $language) as $code => $row) {
@@ -121,12 +127,16 @@ final class CsclocationField extends FormField
         $endpoint = Uri::root() . 'index.php?' . http_build_query([
             'option' => 'com_csc', 'task' => 'locations.options', 'format' => 'json',
             'featured_states_first' => (int) $featuredStates, 'featured_cities_first' => (int) $featuredCities,
-            'display' => $display, 'language' => $language,
+            'display' => $display, 'csc_language' => $language,
         ]);
         $html = '<div class="d-grid gap-2"' . ($locked ? '' : ' data-csc-location') . ' data-endpoint="' . $this->escape($endpoint)
             . '" data-country-format="' . $format . '" data-scalar="' . (int) $scalar . '"'
             . ' data-csc-field-id="' . (int) $this->element['csc_field_id'] . '" data-parent-id="' . $parentId . '"'
             . ' data-parent-state="' . (int) $parentHasState . '"'
+            . ' data-allow-manual-city="' . (int) $allowManualCity . '"'
+            . ' data-city-text-prefix="' . LocationValue::CITY_TEXT_PREFIX . '"'
+            . ' data-city-text-length="' . LocationValue::CITY_TEXT_MAX_LENGTH . '"'
+            . ' data-city-use-text="' . $this->escape($lang->_('COM_CSC_CITY_USE_TEXT')) . '"'
             . ' data-parent-unavailable="' . $this->escape($lang->_('COM_CSC_LOCATION_PARENT_REQUIRED')) . '"'
             . ' data-csc-inherited="' . $this->escape(json_encode((object) ($parents ?? []), JSON_THROW_ON_ERROR)) . '"'
             . ' data-csc-selection="' . $this->escape(json_encode((object) $initial, JSON_THROW_ON_ERROR)) . '"'

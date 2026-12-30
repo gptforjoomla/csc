@@ -15,6 +15,12 @@
                 layout="joomla.form.field.list-fancy-select">
                 <option value="0">PLG_FIELDS_CSC_PARENT_NONE</option>
             </field>
+            <field name="allow_manual_city" type="radio" label="PLG_FIELDS_CSC_ALLOW_MANUAL_CITY"
+                description="PLG_FIELDS_CSC_ALLOW_MANUAL_CITY_DESC" layout="joomla.form.field.radio.switcher" default="0"
+                filter="integer" validate="options">
+                <option value="0">JNO</option>
+                <option value="1">JYES</option>
+            </field>
             <field name="name_display" type="list" label="PLG_FIELDS_CSC_NAME_DISPLAY" description="PLG_FIELDS_CSC_NAME_DISPLAY_DESC" default="native" validate="options">
                 <option value="name">PLG_FIELDS_CSC_NAME_DISPLAY_REFERENCE</option>
                 <option value="native">PLG_FIELDS_CSC_NAME_DISPLAY_NATIVE</option>
@@ -26,10 +32,6 @@
                 <option value="iso3">PLG_FIELDS_CSC_COUNTRY_FORMAT_ISO3</option>
                 <option value="numeric_code">PLG_FIELDS_CSC_COUNTRY_FORMAT_NUMERIC</option>
                 <option value="id">PLG_FIELDS_CSC_COUNTRY_FORMAT_ID</option>
-            </field>
-            <field name="storage_shape" type="list" label="PLG_FIELDS_CSC_STORAGE" description="PLG_FIELDS_CSC_STORAGE_DESC" default="json" validate="options">
-                <option value="json">PLG_FIELDS_CSC_STORAGE_JSON</option>
-                <option value="scalar">PLG_FIELDS_CSC_STORAGE_SCALAR</option>
             </field>
             <field name="featured_countries_first" type="radio" label="PLG_FIELDS_CSC_FEATURED_COUNTRIES_FIRST"
                 description="PLG_FIELDS_CSC_FEATURED_COUNTRIES_FIRST_DESC" layout="joomla.form.field.radio.switcher" default="0" filter="integer" validate="options">

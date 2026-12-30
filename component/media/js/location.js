@@ -14,6 +14,14 @@ function initialize(element) {
     const parentId = Number(element.dataset.parentId);
     const parent = parentId ? element.closest('form')?.querySelector('[data-csc-field-id="' + parentId + '"]') : null;
     const scopedState = Boolean(state) || element.dataset.parentState === '1';
+    const allowManualCity = element.dataset.allowManualCity === '1';
+    const cityTextPrefix = element.dataset.cityTextPrefix;
+    const manualCityName = (value) => cityTextPrefix && value?.startsWith(cityTextPrefix)
+        ? value.slice(cityTextPrefix.length) : '';
+    const cityValue = () => {
+        const name = manualCityName(city?.value);
+        return name ? { text: name } : Number(city?.value ?? 0);
+    };
     let inherited = JSON.parse(element.dataset.cscInherited);
     const currentRegion = () => region?.value || inherited.region || '';
     const currentSubregion = () => subregion?.value || inherited.subregion || '';
@@ -50,12 +58,25 @@ function initialize(element) {
             searchFields: ['label', 'value', 'customProperties.name', 'customProperties.native'],
             searchResultLimit: 50,
             labelId: select.id + '-label',
+            callbackOnCreateTemplates: select === city && allowManualCity ? () => ({
+                choice(config, option, ...args) {
+                    const name = manualCityName(option.value);
+                    const row = name && !option.selected
+                        ? { ...option, label: element.dataset.cityUseText.replace('%s', () => name) } : option;
+                    return window.Choices.defaults.templates.choice(config, row, ...args);
+                },
+            }) : null,
         }));
     }
 
     function selectedValues() {
-        return Object.fromEntries(levels.filter((level) => selects[level]?.value)
-            .map((level) => [level, level === 'country' ? country.value : Number(selects[level].value)]));
+        const values = {};
+        for (const [level, select] of Object.entries(selects)) {
+            if (select?.value) {
+                values[level] = select === city ? cityValue() : select === country ? select.value : Number(select.value);
+            }
+        }
+        return values;
     }
 
     function sync(notify = true) {
@@ -70,14 +91,14 @@ function initialize(element) {
         if (stored) {
             value.country = element.dataset.countryFormat === 'id' ? Number(stored) : stored;
             value.state = state ? Number(state.value) : (cityStates.get(city?.value) ?? 0);
-            value.city = Number(city?.value ?? 0);
+            value.city = cityValue();
         }
         if (parentId) {
             if (selected.country) {
                 selected.country = element.dataset.countryFormat === 'id' ? Number(stored) : stored;
             }
             field.value = !hasScope() || !Object.keys(selected).length ? ''
-                : element.dataset.scalar === '1' ? String(Object.values(selected)[0]) : JSON.stringify(selected);
+                : element.dataset.scalar === '1' ? String(city?.value || Object.values(selected)[0]) : JSON.stringify(selected);
         } else if (element.dataset.scalar === '1') {
             field.value = stored ?? String(Object.values(selected)[0] ?? '');
         } else {
@@ -88,6 +109,21 @@ function initialize(element) {
             field.dispatchEvent(new Event('change', { bubbles: true }));
             element.dispatchEvent(new Event('csc:selection'));
         }
+    }
+
+    function cityOptions(rows, term) {
+        const name = term.trim();
+        if (!allowManualCity || !name || Array.from(name).length > Number(element.dataset.cityTextLength)
+            || /[\p{Cc}\p{Zl}\p{Zp}<>]/u.test(name) || !/[^\p{Zs}\p{Cf}]/u.test(name)) {
+            return rows;
+        }
+
+        const query = name.normalize().toLocaleLowerCase();
+        if (rows.some((row) => row.text.normalize().toLocaleLowerCase() === query)) {
+            return rows;
+        }
+
+        return [...rows, { value: cityTextPrefix + name, text: name, state: 0 }];
     }
 
     function replace(select, rows, { preserve = false, term = '', available = false } = {}) {
@@ -176,11 +212,15 @@ function initialize(element) {
                 throw new Error('CSC lookup failed.');
             }
             if (!controller.signal.aborted) {
-                replace(select, payload.data, { preserve: isCity, term, available: isCity });
+                const rows = isCity ? cityOptions(payload.data, term) : payload.data;
+                replace(select, rows, { preserve: isCity, term, available: isCity });
             }
         } catch {
             if (!controller.signal.aborted) {
                 status.textContent = element.dataset.loadError;
+                if (isCity && allowManualCity) {
+                    replace(select, cityOptions([], term), { preserve: true, term, available: true });
+                }
             }
         } finally {
             if (requests.get(select) === controller) {
@@ -256,8 +296,9 @@ function initialize(element) {
         parent.addEventListener('csc:selection', scopeChanged);
         scopeChanged();
     }
-    if (parentId && field.value && hasScope() && Object.keys(selectedValues()).length) {
-        // Save only the local pickers when a previously combined field has been linked to another field.
+    if ((parentId || element.dataset.scalar === '1' || manualCityName(city?.value))
+        && field.value && hasScope() && Object.keys(selectedValues()).length) {
+        // Normalize the stored value to this field's current pickers, even when the selection is unchanged.
         sync(false);
     }
 }

@@ -9,6 +9,47 @@ namespace Gptforjoomla\Component\Csc\Administrator\Service;
 final class LocationValue
 {
     public const LEVELS = ['region', 'subregion', 'country', 'state', 'city'];
+    public const CITY_TEXT_PREFIX = 'text:';
+    public const CITY_TEXT_MAX_LENGTH = 255;
+    public const MAX_LOCATION_BYTES = 4096;
+
+    /**
+     * Read a manual city from the tagged scalar or from the text entry in a compound location.
+     */
+    public static function manualCity(mixed $value): ?string
+    {
+        if (is_array($value)) {
+            $name = count($value) === 1 ? ($value['text'] ?? null) : null;
+        } elseif (is_string($value) && str_starts_with($value, self::CITY_TEXT_PREFIX)) {
+            $name = substr($value, strlen(self::CITY_TEXT_PREFIX));
+        } else {
+            return null;
+        }
+
+        if (!is_string($name) || !preg_match('/^[^\p{Cc}\p{Zl}\p{Zp}<>]{1,' . self::CITY_TEXT_MAX_LENGTH . '}$/uD', $name)
+            || !preg_match('/[^\p{Zs}\p{Cf}]/u', $name)) {
+            return null;
+        }
+
+        return $name;
+    }
+
+    /** Read the manual city from one saved field value. */
+    public static function readManualCity(mixed $value): ?string
+    {
+        if (!is_string($value) || strlen($value) > self::MAX_LOCATION_BYTES) {
+            return null;
+        }
+
+        if (str_starts_with(ltrim($value), '{')) {
+            $city = json_decode($value, true, 4)['city'] ?? null;
+
+            return is_array($city) ? self::manualCity($city) : null;
+        }
+
+        return self::manualCity($value);
+    }
+
     /** @return array{country:string,state:int,city:int}|null */
     public static function decode(mixed $value): ?array
     {

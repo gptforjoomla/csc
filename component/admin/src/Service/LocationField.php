@@ -92,12 +92,12 @@ final class LocationField
         if ($raw === null || $raw === '') {
             return [];
         }
-        if ((!is_string($raw) && !is_int($raw)) || strlen((string) $raw) > 160) {
+        if ((!is_string($raw) && !is_int($raw)) || strlen((string) $raw) > LocationValue::MAX_LOCATION_BYTES) {
             return null;
         }
 
         $json = str_starts_with(ltrim((string) $raw), '{');
-        $scalar = count($pickers) === 1 && (string) $field['storage_shape'] === 'scalar';
+        $scalar = count($pickers) === 1;
         $parts = $json ? json_decode((string) $raw, true, 4)
             : ($scalar ? [$pickers[0] => $raw] : null);
         if (!is_array($parts) || ($strictShape && ($json === $scalar || array_diff(array_keys($parts), $pickers)))) {
@@ -131,6 +131,15 @@ final class LocationField
                 continue;
             }
 
+            if ($level === 'city' && (is_array($value) || (!$json && is_string($value) && str_starts_with($value, LocationValue::CITY_TEXT_PREFIX)))) {
+                $name = LocationValue::manualCity($value);
+                if ($name === null) {
+                    return null;
+                }
+                $selection['city'] = ['text' => $name];
+                continue;
+            }
+
             if ((!is_int($value) && ($json || !is_string($value))) || !preg_match('/^\d{1,10}$/D', (string) $value)) {
                 return null;
             }
@@ -159,7 +168,9 @@ final class LocationField
 
         $country = $selection['country'] ?? '';
         $city = $selection['city'] ?? 0;
-        $state = $selection['state'] ?? ($city ? (int) ($locations->getRecord('cities', $city)->state_id ?? 0) : 0);
+        $manualCity = is_array($city) ? $city['text'] : null;
+        $cityId = $manualCity === null ? $city : 0;
+        $state = $selection['state'] ?? ($cityId ? (int) ($locations->getRecord('cities', $cityId)->state_id ?? 0) : 0);
         if ($country === '') {
             return $state || $city ? null : $labels;
         }
@@ -170,8 +181,15 @@ final class LocationField
             }
         }
 
-        $location = $locations->resolve($country, $state, $city, $published, $display, $language);
-        return $location === null ? null : $labels + $location;
+        $location = $locations->resolve($country, $state, $cityId, $published, $display, $language);
+        if ($location === null) {
+            return null;
+        }
+        if ($manualCity !== null) {
+            $location['city'] = $manualCity;
+        }
+
+        return $labels + $location;
     }
 
     /** Recover the geography behind local IDs so a stored dependent field can be rendered on its own. */
@@ -180,9 +198,10 @@ final class LocationField
         if (!isset($selection['region']) && !empty($selection['subregion'])) {
             $selection['region'] = (int) ($locations->getRecord('subregions', $selection['subregion'])->region_id ?? 0);
         }
-        if (!isset($selection['country']) && (!empty($selection['state']) || !empty($selection['city']))) {
-            $record = !empty($selection['state']) ? $locations->getRecord('states', $selection['state'])
-                : $locations->getRecord('cities', $selection['city']);
+        $city = $selection['city'] ?? 0;
+        $state = $selection['state'] ?? 0;
+        if (!isset($selection['country']) && ($state || (is_int($city) && $city > 0))) {
+            $record = $state ? $locations->getRecord('states', $state) : $locations->getRecord('cities', $city);
             $selection['country'] = $record->country_code ?? '';
         }
 

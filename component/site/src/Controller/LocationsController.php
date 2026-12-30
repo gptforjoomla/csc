@@ -23,7 +23,10 @@ final class LocationsController extends BaseController
         $region = $this->input->getInt('region', 0);
         $display = $this->input->getCmd('display', 'native');
         $display = in_array($display, Locations::LABEL_MODES, true) ? $display : 'native';
-        $language = $this->input->getString('language', $this->app->getLanguage()->getTag());
+        // Joomla's Language Filter rewrites the routed language, even for an AJAX request from the administrator.
+        $language = $this->input->getString('csc_language', '')
+            ?: $this->input->get->getString('language', '')
+            ?: $this->input->getString('language', $this->app->getLanguage()->getTag());
 
         $valid = match ($group) {
             'subregions' => $region > 0 && $service->resolveRegion($region) !== null,

@@ -31,10 +31,15 @@ final class CsclocationRule extends FormRule
         }
         $pickers = $chain[array_key_last($chain)]['pickers'];
         $parentId = (int) $element['parent_field'];
-        if ($parentId || ($pickers === ['region'] && (string) $element['storage_shape'] === 'scalar')) {
+        $manualCity = in_array('city', $pickers, true) ? LocationValue::readManualCity($value) : null;
+        if ($manualCity !== null && (string) $element['allow_manual_city'] !== '1') {
+            return false;
+        }
+        $strictShape = $parentId || count($pickers) === 1;
+        if ($strictShape || $manualCity !== null) {
             $parents = $parentId ? LocationField::parents($chain, $form, $group, $service, $input) : [];
-            $own = LocationField::selection($value, $element, $pickers, $service, $parentId > 0);
-            if ($parents === null || $own === null) {
+            $own = LocationField::selection($value, $element, $pickers, $service, $strictShape);
+            if ($parents === null || $own === null || (is_array($own['city'] ?? null) && $manualCity === null)) {
                 return false;
             }
             $selection = $parents + $own;
@@ -44,10 +49,8 @@ final class CsclocationRule extends FormRule
             return LocationField::labels($selection, $service, true) !== null;
         }
         $countryVisible = in_array('country', $pickers, true);
-        $scalar = $pickers === ['country'] && (string) $element['storage_shape'] === 'scalar';
-        $format = (string) $element['country_format'] ?: 'iso2';
         $region = LocationValue::readRegion($value);
-        $location = $countryVisible ? $service->readValue($value, $scalar ? $format : '') : null;
+        $location = $countryVisible ? $service->readValue($value) : null;
 
         if ($region !== null && $service->resolveRegion(...array_values($region)) === null) {
             return false;
