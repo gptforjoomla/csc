@@ -131,8 +131,8 @@ final class LocationField
                 continue;
             }
 
-            if ($level === 'city' && (is_array($value) || (!$json && is_string($value) && str_starts_with($value, LocationValue::CITY_TEXT_PREFIX)))) {
-                $name = LocationValue::manualCity($value);
+            if ($level === 'city' && (is_array($value) || (!$json && is_string($value) && !ctype_digit($value)))) {
+                $name = $json ? LocationValue::manualCity($value) : LocationValue::readManualCity($value, true);
                 if ($name === null) {
                     return null;
                 }

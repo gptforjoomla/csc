@@ -31,7 +31,7 @@ final class CsclocationRule extends FormRule
         }
         $pickers = $chain[array_key_last($chain)]['pickers'];
         $parentId = (int) $element['parent_field'];
-        $manualCity = in_array('city', $pickers, true) ? LocationValue::readManualCity($value) : null;
+        $manualCity = in_array('city', $pickers, true) ? LocationValue::readManualCity($value, $pickers === ['city']) : null;
         if ($manualCity !== null && (string) $element['allow_manual_city'] !== '1') {
             return false;
         }

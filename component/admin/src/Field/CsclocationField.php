@@ -11,12 +11,33 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Form\FormField;
 use Joomla\CMS\Language\Language;
 use Joomla\CMS\Uri\Uri;
+use Joomla\Registry\Registry;
 
 \defined('_JEXEC') || die;
 
 final class CsclocationField extends FormField
 {
     protected $type = 'Csclocation';
+
+    /** Normalize previously tagged city names when Joomla saves a city-only field. */
+    public function filter($value, $group = null, ?Registry $input = null): mixed
+    {
+        $value = parent::filter($value, $group, $input);
+        if (!is_string($value) || !str_starts_with($value, LocationValue::CITY_TEXT_PREFIX)) {
+            return $value;
+        }
+
+        // Joomla can filter an entire form without passing a field group to filter().
+        $groups = $this->element->xpath('ancestor::fields[@name]/@name') ?: [];
+        $chain = LocationField::chain($this->element, $this->form, implode('.', array_map('strval', $groups)));
+        if ($chain === null || $chain[array_key_last($chain)]['pickers'] !== ['city']) {
+            return $value;
+        }
+
+        $name = LocationValue::readManualCity($value, true);
+
+        return $name === null ? $value : LocationValue::encodeCityName($name);
+    }
 
     /** Render the configured searchable pickers and one portable Joomla field value. */
     protected function getInput(): string
@@ -48,7 +69,7 @@ final class CsclocationField extends FormField
         $featuredStates = (string) $this->element['featured_states_first'] === '1';
         $featuredCities = (string) $this->element['featured_cities_first'] === '1';
         $raw = is_scalar($this->value) ? (string) $this->value : '';
-        $manualCity = isset($visible['city']) ? LocationValue::readManualCity($raw) : null;
+        $manualCity = isset($visible['city']) ? LocationValue::readManualCity($raw, $pickers === ['city']) : null;
         $allowManualCity = isset($visible['city']) && (string) $this->element['allow_manual_city'] === '1';
         $localStorage = $parentId || ($scalar && $pickers !== ['country']) || $manualCity !== null;
         $own = $localStorage ? LocationField::selection($raw, $this->element, $pickers, $service) : null;

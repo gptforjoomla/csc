@@ -34,8 +34,8 @@ final class LocationValue
         return $name;
     }
 
-    /** Read the manual city from one saved field value. */
-    public static function readManualCity(mixed $value): ?string
+    /** Read the manual city from a grouped value or from a field known to contain only a city. */
+    public static function readManualCity(mixed $value, bool $cityOnly = false): ?string
     {
         if (!is_string($value) || strlen($value) > self::MAX_LOCATION_BYTES) {
             return null;
@@ -47,7 +47,22 @@ final class LocationValue
             return is_array($city) ? self::manualCity($city) : null;
         }
 
-        return self::manualCity($value);
+        if (str_starts_with($value, self::CITY_TEXT_PREFIX)) {
+            return self::manualCity($value);
+        }
+
+        return $cityOnly && preg_match('/^\p{Nd}+$/uD', $value) === 0
+            ? self::manualCity(['text' => $value]) : null;
+    }
+
+    /** Keep a marker where a city name would otherwise resemble a stored value. */
+    public static function encodeCityName(string $name): string
+    {
+        if (preg_match('/^\p{Nd}+$/uD', $name) || str_starts_with($name, self::CITY_TEXT_PREFIX) || str_starts_with(ltrim($name), '{')) {
+            return self::CITY_TEXT_PREFIX . $name;
+        }
+
+        return $name;
     }
 
     /** @return array{country:string,state:int,city:int}|null */

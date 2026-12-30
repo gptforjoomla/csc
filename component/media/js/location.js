@@ -22,6 +22,11 @@ function initialize(element) {
         const name = manualCityName(city?.value);
         return name ? { text: name } : Number(city?.value ?? 0);
     };
+    const cityStorageValue = () => {
+        const name = manualCityName(city?.value);
+        return name && !/^\p{Nd}+$/u.test(name) && !name.startsWith(cityTextPrefix) && !name.startsWith('{')
+            ? name : city?.value;
+    };
     let inherited = JSON.parse(element.dataset.cscInherited);
     const currentRegion = () => region?.value || inherited.region || '';
     const currentSubregion = () => subregion?.value || inherited.subregion || '';
@@ -98,7 +103,7 @@ function initialize(element) {
                 selected.country = element.dataset.countryFormat === 'id' ? Number(stored) : stored;
             }
             field.value = !hasScope() || !Object.keys(selected).length ? ''
-                : element.dataset.scalar === '1' ? String(city?.value || Object.values(selected)[0]) : JSON.stringify(selected);
+                : element.dataset.scalar === '1' ? String(cityStorageValue() || Object.values(selected)[0]) : JSON.stringify(selected);
         } else if (element.dataset.scalar === '1') {
             field.value = stored ?? String(Object.values(selected)[0] ?? '');
         } else {

@@ -22,7 +22,7 @@ $format = (string) $field->fieldparams->get('country_format', 'iso2');
 $display = (string) $field->fieldparams->get('name_display', 'native');
 $language = $app->getLanguage()->getTag();
 $labels = [];
-$manualCity = in_array('city', $pickers, true) ? LocationValue::readManualCity($field->value) : null;
+$manualCity = in_array('city', $pickers, true) ? LocationValue::readManualCity($field->value, $pickers === ['city']) : null;
 if ($parentId || $pickers === ['region'] || $manualCity !== null) {
     $config = new SimpleXMLElement('<field/>');
     $config['parent_field'] = (string) $parentId;
