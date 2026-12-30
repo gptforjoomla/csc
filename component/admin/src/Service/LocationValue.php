@@ -8,6 +8,7 @@ namespace Gptforjoomla\Component\Csc\Administrator\Service;
 
 final class LocationValue
 {
+    public const LEVELS = ['region', 'subregion', 'country', 'state', 'city'];
     /** @return array{country:string,state:int,city:int}|null */
     public static function decode(mixed $value): ?array
     {
@@ -67,19 +68,19 @@ final class LocationValue
      *
      * @return list<string> Visible levels in hierarchy order.
      */
-    public static function pickers(array|string|null $settings): array
+    public static function pickers(array|string|null $settings, array $inherited = []): array
     {
-        $available = ['region', 'subregion', 'country', 'state', 'city'];
+        $available = self::LEVELS;
         $defaults = ['country', 'state', 'city'];
         $options = is_array($settings) ? $settings : explode(',', (string) $settings);
         $chosen = array_intersect($available, $options);
         if ($chosen === []) {
             return $defaults;
         }
-        if (in_array('subregion', $chosen, true)) {
+        if (in_array('subregion', $chosen, true) && !in_array('region', $inherited, true)) {
             $chosen[] = 'region';
         }
-        if (in_array('state', $chosen, true) || in_array('city', $chosen, true)) {
+        if ((in_array('state', $chosen, true) || in_array('city', $chosen, true)) && !in_array('country', $inherited, true)) {
             $chosen[] = 'country';
         }
 

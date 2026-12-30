@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gptforjoomla\Component\Csc\Administrator\Rule;
 
+use Gptforjoomla\Component\Csc\Administrator\Service\LocationField;
 use Gptforjoomla\Component\Csc\Administrator\Service\LocationValue;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Form;
@@ -23,7 +24,25 @@ final class CsclocationRule extends FormRule
         }
 
         $service = Factory::getApplication()->bootComponent('com_csc')->getLocations();
-        $pickers = LocationValue::pickers((string) $element['pickers']);
+        $group = (string) $group;
+        $chain = LocationField::chain($element, $form, $group);
+        if ($chain === null) {
+            return false;
+        }
+        $pickers = $chain[array_key_last($chain)]['pickers'];
+        $parentId = (int) $element['parent_field'];
+        if ($parentId || ($pickers === ['region'] && (string) $element['storage_shape'] === 'scalar')) {
+            $parents = $parentId ? LocationField::parents($chain, $form, $group, $service, $input) : [];
+            $own = LocationField::selection($value, $element, $pickers, $service, $parentId > 0);
+            if ($parents === null || $own === null) {
+                return false;
+            }
+            $selection = $parents + $own;
+            if (in_array('state', $pickers, true)) {
+                $selection += ['state' => 0];
+            }
+            return LocationField::labels($selection, $service, true) !== null;
+        }
         $countryVisible = in_array('country', $pickers, true);
         $scalar = $pickers === ['country'] && (string) $element['storage_shape'] === 'scalar';
         $format = (string) $element['country_format'] ?: 'iso2';

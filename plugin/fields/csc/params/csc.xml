@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form>
     <fields name="fieldparams">
-        <fieldset name="fieldparams">
+        <fieldset name="fieldparams" addfieldprefix="Gptforjoomla\Plugin\Fields\Csc\Field">
             <field name="pickers" type="checkboxes" label="PLG_FIELDS_CSC_PICKERS" description="PLG_FIELDS_CSC_PICKERS_DESC" default="country,state,city"
                 filter="cmd" validate="options">
                 <option value="region">PLG_FIELDS_CSC_PICKERS_REGION</option>
@@ -9,6 +9,11 @@
                 <option value="country">PLG_FIELDS_CSC_PICKERS_COUNTRY</option>
                 <option value="state">PLG_FIELDS_CSC_PICKERS_STATE</option>
                 <option value="city">PLG_FIELDS_CSC_PICKERS_CITY</option>
+            </field>
+            <field name="parent_field" type="cscparent" label="PLG_FIELDS_CSC_PARENT_FIELD"
+                description="PLG_FIELDS_CSC_PARENT_FIELD_DESC" default="0" filter="uint" validate="options"
+                layout="joomla.form.field.list-fancy-select">
+                <option value="0">PLG_FIELDS_CSC_PARENT_NONE</option>
             </field>
             <field name="name_display" type="list" label="PLG_FIELDS_CSC_NAME_DISPLAY" description="PLG_FIELDS_CSC_NAME_DISPLAY_DESC" default="native" validate="options">
                 <option value="name">PLG_FIELDS_CSC_NAME_DISPLAY_REFERENCE</option>

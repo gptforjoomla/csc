@@ -11,6 +11,15 @@ function initialize(element) {
     const { region, subregion, country, state, city } = selects;
     const field = element.querySelector('[data-csc-value]');
     const status = element.querySelector('[data-csc-status]');
+    const parentId = Number(element.dataset.parentId);
+    const parent = parentId ? element.closest('form')?.querySelector('[data-csc-field-id="' + parentId + '"]') : null;
+    const scopedState = Boolean(state) || element.dataset.parentState === '1';
+    let inherited = JSON.parse(element.dataset.cscInherited);
+    const currentRegion = () => region?.value || inherited.region || '';
+    const currentSubregion = () => subregion?.value || inherited.subregion || '';
+    const currentCountry = () => country?.value || inherited.country || '';
+    const currentState = () => state?.value || inherited.state || 0;
+    const hasScope = () => !parentId || levels.some((level) => inherited[level]);
     const countries = Array.from(country?.options ?? []).slice(1).map((option) => ({
         value: option.value,
         label: option.text,
@@ -44,7 +53,14 @@ function initialize(element) {
         }));
     }
 
-    function sync() {
+    function selectedValues() {
+        return Object.fromEntries(levels.filter((level) => selects[level]?.value)
+            .map((level) => [level, level === 'country' ? country.value : Number(selects[level].value)]));
+    }
+
+    function sync(notify = true) {
+        const selected = selectedValues();
+        element.dataset.cscSelection = JSON.stringify({ ...inherited, ...selected });
         const stored = stores.get(country?.value);
         const value = {};
         if (region?.value) {
@@ -56,13 +72,22 @@ function initialize(element) {
             value.state = state ? Number(state.value) : (cityStates.get(city?.value) ?? 0);
             value.city = Number(city?.value ?? 0);
         }
-        if (element.dataset.scalar === '1') {
-            field.value = stored ?? '';
+        if (parentId) {
+            if (selected.country) {
+                selected.country = element.dataset.countryFormat === 'id' ? Number(stored) : stored;
+            }
+            field.value = !hasScope() || !Object.keys(selected).length ? ''
+                : element.dataset.scalar === '1' ? String(Object.values(selected)[0]) : JSON.stringify(selected);
+        } else if (element.dataset.scalar === '1') {
+            field.value = stored ?? String(Object.values(selected)[0] ?? '');
         } else {
             field.value = value.region || value.country ? JSON.stringify(value) : '';
         }
-        field.dispatchEvent(new Event('input', { bubbles: true }));
-        field.dispatchEvent(new Event('change', { bubbles: true }));
+        if (notify) {
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+            field.dispatchEvent(new Event('change', { bubbles: true }));
+            element.dispatchEvent(new Event('csc:selection'));
+        }
     }
 
     function replace(select, rows, { preserve = false, term = '', available = false } = {}) {
@@ -94,13 +119,13 @@ function initialize(element) {
     }
 
     function filterCountries(preserve = false) {
-        if (!region || !country) {
+        if (!country) {
             return;
         }
-        const regionId = Number(region.value);
-        const subregionId = Number(subregion?.value ?? 0);
-        const filtered = !regionId ? [] : countries.filter((option) =>
-            option.region === regionId && (!subregionId || option.subregion === subregionId));
+        const regionId = Number(currentRegion());
+        const subregionId = Number(currentSubregion());
+        const filtered = !hasScope() || (region && !regionId) ? [] : countries.filter((option) =>
+            (!regionId || option.region === regionId) && (!subregionId || option.subregion === subregionId));
         replace(country, filtered, { preserve });
     }
 
@@ -120,7 +145,7 @@ function initialize(element) {
 
     async function load(select, term = '') {
         const isSubregion = select === subregion;
-        if (!select || (isSubregion ? !region?.value : !country?.value)) {
+        if (!select || !hasScope() || (isSubregion ? !currentRegion() : !currentCountry())) {
             return;
         }
         const isCity = select === city;
@@ -131,13 +156,13 @@ function initialize(element) {
         const url = new URL(element.dataset.endpoint);
         url.searchParams.set('level', isSubregion ? 'subregions' : (isCity ? 'cities' : 'states'));
         if (isSubregion) {
-            url.searchParams.set('region', region.value);
+            url.searchParams.set('region', currentRegion());
         } else {
-            url.searchParams.set('country', country.value);
+            url.searchParams.set('country', currentCountry());
         }
         if (isCity) {
-            url.searchParams.set('state', state?.value || '0');
-            url.searchParams.set('whole_country', state ? '0' : '1');
+            url.searchParams.set('state', currentState());
+            url.searchParams.set('whole_country', scopedState ? '0' : '1');
             url.searchParams.set('search', '1');
             url.searchParams.set('term', term);
         }
@@ -194,7 +219,7 @@ function initialize(element) {
         load(city);
     });
 
-    city?.addEventListener('change', sync);
+    city?.addEventListener('change', () => sync());
     // The browser's input event also covers clearing the search and input-method composition.
     city?.closest('.choices')?.addEventListener('input', (event) => {
         if (!event.target.matches('.choices__input--cloned') || event.isComposing) {
@@ -205,8 +230,35 @@ function initialize(element) {
         const term = event.target.value;
         searchDelay = setTimeout(() => load(city, term), 250);
     });
-    if (region && country) {
+    function scopeChanged() {
+        const next = JSON.parse(parent.dataset.cscSelection);
+        if (levels.every((level) => String(next[level] || '') === String(inherited[level] || ''))) {
+            return;
+        }
+        inherited = next;
+        clear(subregion);
+        clear(state);
+        clearCity();
+        filterCountries();
+        status.textContent = hasScope() ? '' : element.dataset.parentUnavailable;
+        sync();
+        load(subregion);
+        if (!country) {
+            load(state);
+            load(city);
+        }
+    }
+
+    if (region || parentId) {
         filterCountries(true);
+    }
+    if (parent) {
+        parent.addEventListener('csc:selection', scopeChanged);
+        scopeChanged();
+    }
+    if (parentId && field.value && hasScope() && Object.keys(selectedValues()).length) {
+        // Save only the local pickers when a previously combined field has been linked to another field.
+        sync(false);
     }
 }
 

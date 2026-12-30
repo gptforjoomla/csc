@@ -4,7 +4,7 @@
     <author>GPT for Joomla</author>
     <creationDate>2026-12-30</creationDate>
     <license>GNU General Public License version 2 or later</license>
-    <version>6.3.11</version>
+    <version>6.3.12</version>
     <description>PLG_TASK_CSC_XML_DESCRIPTION</description>
     <namespace path="src">Gptforjoomla\Plugin\Task\Csc</namespace>
     <scriptfile>install.php</scriptfile>

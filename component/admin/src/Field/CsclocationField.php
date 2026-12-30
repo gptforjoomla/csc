@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gptforjoomla\Component\Csc\Administrator\Field;
 
+use Gptforjoomla\Component\Csc\Administrator\Service\LocationField;
 use Gptforjoomla\Component\Csc\Administrator\Service\Locations;
 use Gptforjoomla\Component\Csc\Administrator\Service\LocationValue;
 use Joomla\CMS\Factory;
@@ -28,20 +29,33 @@ final class CsclocationField extends FormField
         $assets->usePreset('choicesjs')->useScript('com_csc.location');
 
         $service = $app->bootComponent('com_csc')->getLocations();
-        $pickers = LocationValue::pickers((string) $this->element['pickers']);
+        $parentId = (int) $this->element['parent_field'];
+        $group = (string) $this->group;
+        $chain = LocationField::chain($this->element, $this->form, $group);
+        $pickers = $chain === null
+            ? LocationValue::pickers((string) $this->element['pickers'], LocationValue::LEVELS)
+            : $chain[array_key_last($chain)]['pickers'];
+        $parents = $parentId && $chain !== null ? LocationField::parents($chain, $this->form, $group, $service) : [];
+        $parentHasState = $parentId && $chain !== null
+            && in_array('state', array_merge(...array_column(array_slice($chain, 0, -1), 'pickers')), true);
         $visible = array_fill_keys($pickers, true);
         $format = (string) $this->element['country_format'];
         $format = in_array($format, Locations::COUNTRY_FORMATS, true) ? $format : 'iso2';
-        $scalar = $pickers === ['country'] && (string) $this->element['storage_shape'] === 'scalar';
+        $scalar = count($pickers) === 1 && (string) $this->element['storage_shape'] === 'scalar';
+        $localStorage = $parentId || ($scalar && $pickers !== ['country']);
         $display = (string) $this->element['name_display'] ?: 'native';
         $language = $lang->getTag();
         $featuredCountries = (string) $this->element['featured_countries_first'] === '1';
         $featuredStates = (string) $this->element['featured_states_first'] === '1';
         $featuredCities = (string) $this->element['featured_cities_first'] === '1';
         $raw = is_scalar($this->value) ? (string) $this->value : '';
-        $location = $service->readValue($raw, $scalar ? $format : '');
-        $selected = $location ?? ['country' => '', 'state' => 0, 'city' => 0];
-        $saved = $location ? $service->resolve(...[...$location, 'published' => false, 'display' => $display, 'language' => $language]) : null;
+        $own = $localStorage ? LocationField::selection($raw, $this->element, $pickers, $service) : null;
+        $values = ($parents ?? []) + ($own ?? []);
+        $location = $localStorage ? null : $service->readValue($raw, $scalar ? $format : '');
+        $selected = ($localStorage ? $values : ($location ?? [])) + ['country' => '', 'state' => 0, 'city' => 0];
+        $saved = $localStorage
+            ? LocationField::labels($values, $service, false, $display, $language)
+            : ($location ? $service->resolve(...[...$location, 'published' => false, 'display' => $display, 'language' => $language]) : null);
         $choices = array_fill_keys($pickers, []);
 
         if (isset($visible['country'])) {
@@ -57,7 +71,7 @@ final class CsclocationField extends FormField
         }
 
         $country = $choices['country'][$selected['country']] ?? [];
-        $regionValue = LocationValue::readRegion($raw);
+        $regionValue = $localStorage ? $values : LocationValue::readRegion($raw);
         $selected['region'] = $regionValue['region'] ?? ($country['region'] ?? 0);
         $selected['subregion'] = $regionValue['subregion'] ?? ($country['subregion'] ?? 0);
         $savedRegion = $selected['region']
@@ -79,30 +93,31 @@ final class CsclocationField extends FormField
             $choices['state'] = self::labels($service->getStates($selected['country'], $featuredStates, $display, $language));
         }
         if (isset($visible['city']) && $selected['country'] !== '') {
-            $scope = isset($visible['state']) ? $selected['state'] : 0;
-            foreach ($service->searchCities($selected['country'], $scope, !isset($visible['state']), '', $featuredCities, $display, $language) as $row) {
+            $scope = $selected['state'] && (isset($visible['state']) || $parentHasState) ? $selected['state'] : 0;
+            foreach ($service->searchCities($selected['country'], $scope, !isset($visible['state']) && !$parentHasState, '', $featuredCities, $display, $language) as $row) {
                 $choices['city'][$row['value']] = $row;
             }
         }
 
-        if ($saved !== null && isset($visible['country'])) {
-            if (!isset($choices['country'][$selected['country']])) {
+        if ($saved !== null) {
+            if (isset($visible['country']) && $selected['country'] !== '' && !isset($choices['country'][$selected['country']])) {
                 $codes = $service->countryIdentifiers($selected['country'], 'iso2', false);
                 $choices['country'][$selected['country']] = [
                     'text' => $saved['country'], 'store' => (string) ($codes[$format] ?? ''),
                     'region' => (int) ($codes['region_id'] ?? 0), 'subregion' => (int) ($codes['subregion_id'] ?? 0),
                 ];
             }
-            if (isset($visible['state']) && $selected['state']) {
+            if (isset($visible['state']) && $selected['state'] && isset($saved['state'])) {
                 $choices['state'][$selected['state']] ??= ['text' => $saved['state']];
             }
-            if (isset($visible['city']) && $selected['city']) {
+            if (isset($visible['city']) && $selected['city'] && isset($saved['city'])) {
                 $choices['city'][$selected['city']] ??= ['text' => $saved['city'], 'state' => $selected['state']];
             }
         }
 
         $id = $this->escape($this->id);
-        $locked = $this->disabled || $this->readonly;
+        $locked = $this->disabled || $this->readonly || $chain === null;
+        $initial = ($parents ?? []) + array_intersect_key($selected, $visible);
         $endpoint = Uri::root() . 'index.php?' . http_build_query([
             'option' => 'com_csc', 'task' => 'locations.options', 'format' => 'json',
             'featured_states_first' => (int) $featuredStates, 'featured_cities_first' => (int) $featuredCities,
@@ -110,23 +125,43 @@ final class CsclocationField extends FormField
         ]);
         $html = '<div class="d-grid gap-2"' . ($locked ? '' : ' data-csc-location') . ' data-endpoint="' . $this->escape($endpoint)
             . '" data-country-format="' . $format . '" data-scalar="' . (int) $scalar . '"'
+            . ' data-csc-field-id="' . (int) $this->element['csc_field_id'] . '" data-parent-id="' . $parentId . '"'
+            . ' data-parent-state="' . (int) $parentHasState . '"'
+            . ' data-parent-unavailable="' . $this->escape($lang->_('COM_CSC_LOCATION_PARENT_REQUIRED')) . '"'
+            . ' data-csc-inherited="' . $this->escape(json_encode((object) ($parents ?? []), JSON_THROW_ON_ERROR)) . '"'
+            . ' data-csc-selection="' . $this->escape(json_encode((object) $initial, JSON_THROW_ON_ERROR)) . '"'
             . ' data-load-error="' . $this->escape($lang->_('COM_CSC_LOAD_ERROR')) . '"'
             . ' data-search-placeholder="' . $this->escape($lang->_('COM_CSC_OPTION_SEARCH')) . '"'
             . ' data-no-results="' . $this->escape($lang->_('COM_CSC_OPTION_NO_RESULTS')) . '">';
         $html .= '<input data-csc-value type="hidden" name="' . $this->escape($this->name) . '" value="'
             . $this->escape($raw) . '"' . ($this->disabled ? ' disabled' : '') . '>';
         foreach ($pickers as $index => $level) {
-            $required = $this->required && ($level === 'country' || $level === 'region');
+            $required = $this->required && ($parentId ? $index === 0 : ($level === 'country' || $level === 'region'));
             $enabled = match ($level) {
                 'region', 'country' => true,
                 'city' => $selected['country'] !== '',
                 default => $choices[$level] !== [],
             };
-            $html .= $this->select($index === 0 ? $id : $id . '-' . $level, $level, $choices[$level], $selected[$level], $locked || !$enabled, $required, $lang);
+            $html .= $this->select(
+                $index === 0 ? $id : $id . '-' . $level,
+                $level,
+                $choices[$level],
+                $selected[$level],
+                $locked || !$enabled || ($parentId && $parents === null),
+                $required,
+                $lang
+            );
         }
-        $missing = ($location !== null && $saved === null) || ($regionValue !== null && $savedRegion === null)
-            || ($raw !== '' && $location === null && $regionValue === null);
-        $warning = $missing ? $lang->_('COM_CSC_LOCATION_UNAVAILABLE') : '';
+        $missing = $localStorage
+            ? $raw !== '' && ($own === null || $saved === null)
+            : ($location !== null && $saved === null) || ($regionValue !== null && $savedRegion === null)
+                || ($raw !== '' && $location === null && $regionValue === null);
+        $warning = match (true) {
+            $chain === null => $lang->_('COM_CSC_LOCATION_PARENT_INVALID'),
+            $parentId && $parents === null => $lang->_('COM_CSC_LOCATION_PARENT_REQUIRED'),
+            $missing => $lang->_('COM_CSC_LOCATION_UNAVAILABLE'),
+            default => '',
+        };
 
         return $html . '<div data-csc-status class="small text-danger" role="status">' . $this->escape($warning) . '</div></div>';
     }

@@ -24,6 +24,8 @@ final class Csc extends FieldsPlugin
         FormHelper::addFieldPrefix('Gptforjoomla\Component\Csc\Administrator\Field');
         FormHelper::addRulePrefix('Gptforjoomla\Component\Csc\Administrator\Rule');
         $node->setAttribute('type', 'csclocation');
+        $node->setAttribute('csc_field_id', (string) $field->id);
+        $node->setAttribute('parent_field', (string) (int) $field->fieldparams->get('parent_field', 0));
         $node->setAttribute('filter', 'raw');
         $node->setAttribute('validate', 'csclocation');
 
